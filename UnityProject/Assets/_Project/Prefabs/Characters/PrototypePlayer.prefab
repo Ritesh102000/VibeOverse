@@ -133,6 +133,9 @@ MonoBehaviour:
   jumpHeight: 1.2
   gravity: -22
   turnSpeed: 14
+  wadeSpeedMultiplier: 0.55
+  maximumWadeDepth: 1.1
+  waterEntryTolerance: 0.12
 --- !u!114 &8211972093347637131
 MonoBehaviour:
   m_ObjectHideFlags: 0

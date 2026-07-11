@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ObliteratusAI.CameraSystem;
+using ObliteratusAI.Debugging;
 using ObliteratusAI.Interactions;
 using ObliteratusAI.Pedestrians;
 using ObliteratusAI.Player;
@@ -26,6 +27,8 @@ namespace ObliteratusAI.EditorTools
         private const string VehicleVisualPrefabPath = "Assets/_Project/Prefabs/Vehicles/PrototypeSedanVisual.prefab";
         private const string VehiclePrefabPath = "Assets/_Project/Prefabs/Vehicles/PrototypeSedan.prefab";
         private const string MaterialFolder = "Assets/_Project/Art/Materials";
+        private const string ReflectionProbePath =
+            "Assets/_Project/Scenes/Lighting/DowntownReflectionProbe.exr";
 
         [MenuItem("OBLITERATUS AI/Build Player Sandbox")]
         public static void Build()
@@ -37,7 +40,7 @@ namespace ObliteratusAI.EditorTools
             Material vehicleBody = GetOrCreateMaterial("M_VehicleBody", new Color(0.04f, 0.72f, 0.66f));
             Material vehicleTrim = GetOrCreateMaterial("M_VehicleTrim", new Color(0.025f, 0.035f, 0.045f));
 
-            CreateLighting();
+            ReflectionProbe reflectionProbe = CreateLighting();
             CreateWind();
             GameObject legacyVehicleVisual = LegacyCityPortBuilder.Build();
             GameObject player = CreatePlayer(playerMaterial);
@@ -49,6 +52,9 @@ namespace ObliteratusAI.EditorTools
             PrefabUtility.SaveAsPrefabAssetAndConnect(player, PlayerPrefabPath, InteractionMode.AutomatedAction);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
+            BakeReflectionProbe(reflectionProbe);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettings();
             AssetDatabase.SaveAssets();
 
@@ -57,7 +63,7 @@ namespace ObliteratusAI.EditorTools
             Debug.Log($"Player sandbox created at {ScenePath}");
         }
 
-        private static void CreateLighting()
+        private static ReflectionProbe CreateLighting()
         {
             GameObject lightObject = new GameObject("Sun");
             Light sun = lightObject.AddComponent<Light>();
@@ -86,6 +92,45 @@ namespace ObliteratusAI.EditorTools
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 35f;
             RenderSettings.fogEndDistance = 95f;
+
+            GameObject probeObject = new GameObject("DowntownReflectionProbe");
+            ReflectionProbe probe = probeObject.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Baked;
+            probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            probe.resolution = 128;
+            probe.hdr = true;
+            probe.intensity = 0.75f;
+            probe.boxProjection = true;
+            probe.size = new Vector3(340f, 90f, 340f);
+            probe.center = new Vector3(0f, 28f, 0f);
+            probe.blendDistance = 24f;
+            probe.nearClipPlane = 0.3f;
+            probe.farClipPlane = 650f;
+            probe.clearFlags = ReflectionProbeClearFlags.Skybox;
+            return probe;
+        }
+
+        private static void BakeReflectionProbe(ReflectionProbe probe)
+        {
+            EditorBuildUtility.EnsureFolder("Assets/_Project/Scenes/Lighting");
+            if (AssetDatabase.LoadAssetAtPath<Texture>(ReflectionProbePath) != null)
+            {
+                AssetDatabase.DeleteAsset(ReflectionProbePath);
+            }
+
+            if (!Lightmapping.BakeReflectionProbe(probe, ReflectionProbePath))
+            {
+                Debug.LogWarning(
+                    $"Downtown reflection probe could not be baked to {ReflectionProbePath}.",
+                    probe);
+                return;
+            }
+
+            AssetDatabase.ImportAsset(ReflectionProbePath, ImportAssetOptions.ForceUpdate);
+            Texture bakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(ReflectionProbePath);
+            probe.mode = ReflectionProbeMode.Custom;
+            probe.customBakedTexture = bakedTexture;
+            EditorUtility.SetDirty(probe);
         }
 
         private static void CreateWind()
@@ -343,6 +388,10 @@ namespace ObliteratusAI.EditorTools
             pedestrianObject.AddComponent<PedestrianSystem>().Configure(
                 pedestrianDefinition,
                 signals);
+
+            GameObject developerTools = new GameObject("DeveloperTools");
+            developerTools.AddComponent<DebugTools>();
+            developerTools.AddComponent<PerformanceHud>();
 
             Material cloudMaterial = CloudTextureBaker.EnsureCloudMaterial();
             GameObject cloudObject = new GameObject("CloudLayer");

@@ -52,4 +52,5 @@ Before major design, code, asset, or architecture decisions, read `GUARDRAIL.md`
 - `TECHNICAL_DECISIONS.md` records agreed technology choices.
 - `PERFORMANCE_BUDGET.md` defines measurable runtime limits.
 - `INITIAL_GAMEPLAY_REVIEW.md` compares the current city with GTA-style open-world design and ranks the next gameplay improvements.
+- `LEGACY_FEATURE_PARITY.md` tracks which old-project capabilities were restored, replaced, or deliberately deferred.
 # RepoquayV-

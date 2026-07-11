@@ -30,6 +30,19 @@ namespace ObliteratusAI.CameraSystem
             distance = newDistance;
         }
 
+        /// <summary>
+        /// Align the internal orbit angles with the camera's current view.
+        /// Debug free-fly calls this before re-enabling follow mode so the
+        /// camera resumes smoothly instead of snapping to stale angles.
+        /// </summary>
+        public void AdoptCurrentRotation()
+        {
+            Vector3 euler = transform.rotation.eulerAngles;
+            yaw = euler.y;
+            float signedPitch = euler.x > 180f ? euler.x - 360f : euler.x;
+            pitch = Mathf.Clamp(signedPitch, pitchLimits.x, pitchLimits.y);
+        }
+
         private void Start()
         {
             LockCursor(true);

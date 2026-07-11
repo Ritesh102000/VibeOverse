@@ -1,4 +1,5 @@
 using ObliteratusAI.CameraSystem;
+using ObliteratusAI.Interactions;
 using ObliteratusAI.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -28,6 +29,8 @@ namespace ObliteratusAI.Debugging
         private bool _flying;
         private float _flyYaw;
         private float _flyPitch;
+
+        public bool IsFlying => _flying;
 
         private void Update()
         {
@@ -95,6 +98,7 @@ namespace ObliteratusAI.Debugging
 
         private void TeleportToSpawn()
         {
+            _motor.ResetMotion();
             if (_controller != null)
             {
                 _controller.enabled = false;
@@ -128,15 +132,21 @@ namespace ObliteratusAI.Debugging
         private void EndFly()
         {
             _flying = false;
-            _motor.enabled = true;
+            if (_motor != null)
+            {
+                _motor.enabled = true;
+            }
             if (_interactor != null)
             {
                 _interactor.enabled = true;
             }
             if (_followCamera != null)
             {
+                _followCamera.AdoptCurrentRotation();
                 _followCamera.enabled = true;
             }
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         private void TickFly(Keyboard keyboard)
@@ -151,35 +161,44 @@ namespace ObliteratusAI.Debugging
             Quaternion rotation = Quaternion.Euler(_flyPitch, _flyYaw, 0f);
 
             Vector3 move = Vector3.zero;
-            if (keyboard.wKey.isPressed)
+            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
             {
                 move += rotation * Vector3.forward;
             }
-            if (keyboard.sKey.isPressed)
+            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
             {
                 move -= rotation * Vector3.forward;
             }
-            if (keyboard.dKey.isPressed)
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
             {
                 move += rotation * Vector3.right;
             }
-            if (keyboard.aKey.isPressed)
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
             {
                 move -= rotation * Vector3.right;
             }
-            if (keyboard.eKey.isPressed)
+            if (keyboard.eKey.isPressed || keyboard.spaceKey.isPressed)
             {
                 move += Vector3.up;
             }
-            if (keyboard.qKey.isPressed)
+            if (keyboard.qKey.isPressed || keyboard.cKey.isPressed)
             {
                 move -= Vector3.up;
             }
 
-            float speed = flySpeed * (keyboard.leftShiftKey.isPressed ? flyFastMultiplier : 1f);
+            bool fast = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            float speed = flySpeed * (fast ? flyFastMultiplier : 1f);
             _camera.transform.SetPositionAndRotation(
                 _camera.transform.position + move.normalized * (speed * Time.deltaTime),
                 rotation);
+        }
+
+        private void OnDisable()
+        {
+            if (_flying)
+            {
+                EndFly();
+            }
         }
     }
 }

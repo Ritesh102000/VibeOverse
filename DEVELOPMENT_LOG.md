@@ -419,3 +419,71 @@ Verification:
 - [ ] Hands-on assess idle frequency, curb crowding, crossing pace, traffic
   braking distance, visible spawn popping, and behavior around the driven car.
 - [ ] Profile a standalone macOS player before increasing the 28-agent pool.
+
+## 2026-07-12 - Legacy Utility Parity Pass
+
+Status: **Compiled, editor-tested, generated, and automated Play Mode smoke
+tested; hands-on input and water-feel checks pending**
+
+Restored development controls:
+
+- Added `DebugTools` on one generated `DeveloperTools` object.
+- `F` toggles a collision-free inspection camera. Follow movement and world
+  interaction are disabled only while flying; returning adopts the current
+  view rotation before resuming the third-person camera.
+- `R` returns the on-foot player to the captured scene spawn with the
+  CharacterController safely disabled during teleport and vertical movement
+  reset.
+- WASD and arrow keys now work for walking, driving, and free-fly. Either Shift
+  key works for sprint/fast fly. Free-fly accepts E/Q and legacy Space/C for
+  vertical motion.
+
+Performance diagnostics:
+
+- Added a hidden-by-default `PerformanceHud`; `F3` toggles it.
+- The overlay reports smoothed FPS/frame time, main-thread time when available,
+  draw calls, triangles, Unity allocated/reserved memory, active pedestrian and
+  traffic counts, player mode, and position.
+- `F4` starts or finishes a 10-second baseline. JSON output includes average
+  FPS, one-percent-low FPS, p50/p95/p99/worst frame time, peak render counters,
+  peak Unity memory, population counts, screen, Unity version, OS, CPU, GPU,
+  and the measurement limitation.
+- Baselines are written only on request under
+  `Application.persistentDataPath/PerformanceBaselines`.
+
+World behavior and rendering:
+
+- Added terrain-aware river wading to `PlayerMotor`. It uses the same analytic
+  sample that baked the terrain, so no 1024 m trigger collider was added.
+- Wading limits foot depth to 1.1 m below the water surface and applies a 0.55
+  movement multiplier. Existing ground, jump, camera, and vehicle behavior are
+  unchanged outside the river.
+- Added one box-projected downtown Reflection Probe with a 340 x 90 x 340 m
+  influence volume, 128 px HDR resolution, and 0.75 intensity.
+- The builder bakes the cubemap synchronously, switches the probe to Custom,
+  and explicitly assigns the generated texture so no lighting-data asset is
+  required at runtime.
+
+Tests and verification:
+
+- Added six edit-mode tests under `Assets/_Project/Code/Tests/Editor` for
+  signal phase boundaries, stop-line geometry, legacy Mulberry32 golden values,
+  deterministic closed traffic loops, value-noise behavior, and river carving.
+- [x] Runtime and editor assemblies compile with zero C# errors.
+- [x] Unity Test Runner: 6 tests discovered, 6 passed, 0 failed, 0 skipped.
+- [x] Regenerated `PlayerSandbox.unity` and `PrototypePlayer.prefab` with the
+  new systems and serialized wading values.
+- [x] Baked `DowntownReflectionProbe.exr` at 768 x 128 (six 128 px faces), about
+  250 KB; converted validation preview was nonblank and showed downtown in all
+  directions.
+- [x] The scene's Custom probe holds an explicit cubemap asset reference.
+- [x] Existing automated Play Mode smoke test still passed with 28 pedestrians,
+  24 traffic vehicles, idle/wait/cross behavior, and 24 pooled recycles.
+- [x] No gameplay exceptions were logged during the smoke test.
+- [ ] Hands-on verify F/R/F3/F4, fly-camera transition, river entry/exit, and
+  whether 55 percent wading speed feels correct.
+- [ ] Record the first standalone macOS baseline; Editor memory is not the
+  300 MB target measurement.
+
+Parity detail and intentionally deferred old content are recorded in
+`LEGACY_FEATURE_PARITY.md`.

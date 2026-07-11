@@ -40,8 +40,12 @@ namespace ObliteratusAI.Vehicles
             }
 
             Keyboard keyboard = Keyboard.current;
-            float throttle = ReadAxis(keyboard.sKey.isPressed, keyboard.wKey.isPressed);
-            float steering = ReadAxis(keyboard.aKey.isPressed, keyboard.dKey.isPressed);
+            float throttle = ReadAxis(
+                keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed,
+                keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed);
+            float steering = ReadAxis(
+                keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed,
+                keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed);
             Vector3 velocity = vehicleBody.linearVelocity;
             float forwardSpeed = Vector3.Dot(velocity, transform.forward);
 

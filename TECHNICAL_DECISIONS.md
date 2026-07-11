@@ -101,6 +101,40 @@ lateral movement, and a very slow animation pace. Replace these placeholders
 with real idle clips through the character wrapper later; do not hard-code
 model-specific bone animation into pedestrian logic.
 
+## Development Diagnostics
+
+Keep free-fly, spawn reset, the performance HUD, and baseline capture in two
+small runtime components on one `DeveloperTools` scene object.
+
+Reason: these are useful in Editor and standalone prototype builds without a
+new package or production UI dependency. The HUD is hidden until `F3`; profiler
+counters degrade to `n/a` when unavailable. `F4` records into one fixed frame
+buffer and writes only after an explicit request.
+
+Do not treat HUD memory as process RSS. It reports Unity allocated and reserved
+memory; the standalone macOS process must still be measured separately for the
+300 MB gate.
+
+## Water Wading
+
+Derive water presence from `TerrainSampler` and the known water level rather
+than adding a collider to the 1024 m water plane.
+
+Reason: only the carved river lies below the plane. The same deterministic
+sample that generated the terrain can identify river water without a broad
+physics trigger. Clamp the player's feet to at most 1.1 m below the surface and
+reduce horizontal speed while wading; leave vehicle physics unchanged.
+
+## Reflections
+
+Use one 128 px HDR cubemap baked at editor time and assigned explicitly to a
+box-projected custom Reflection Probe covering downtown.
+
+Reason: a single roughly 250 KB source cubemap gives vehicles, windows, and
+water local environmental response with no realtime probe rendering. Do not
+add per-block or realtime probes before profiling and visual evidence justify
+their cost.
+
 ## Vegetation Wind
 
 Use one directional `WindZone`, one global controller, and a shared URP vertex-wind material for procedural trees.

@@ -39,6 +39,8 @@ namespace ObliteratusAI.Traffic
         private MaterialPropertyBlock _propertyBlock;
         private int _senseOffset;
 
+        public int ActiveCount => _vehicles.Length;
+
         /// <summary>Editor-time wiring used by the sandbox builder.</summary>
         public void Configure(
             TrafficSignalNetwork network,
