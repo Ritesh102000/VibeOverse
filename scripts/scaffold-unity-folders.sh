@@ -70,4 +70,3 @@ mkdir -p \
   "$ASSETS_DIR/Gizmos"
 
 echo "Unity folder structure created under: $ASSETS_DIR"
-

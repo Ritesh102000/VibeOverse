@@ -189,4 +189,3 @@ public/assets/*                   -> imported under Art or ThirdParty, then wrap
 - Do not build gameplay directly on imported FBX/GLB roots.
 - Do not use copyrighted GTA/Vice City assets, maps, names, music, UI, or missions.
 - Prefer CC0, CC-BY with attribution, owned, or properly licensed assets.
-
