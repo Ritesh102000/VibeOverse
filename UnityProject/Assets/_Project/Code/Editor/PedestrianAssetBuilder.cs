@@ -28,6 +28,14 @@ namespace ObliteratusAI.EditorTools
         private const string PrefabPath = PrefabFolder + "/Pedestrian.prefab";
         private const string DataFolder = "Assets/_Project/Data/Characters";
         private const string DefinitionPath = DataFolder + "/Pedestrian_Casual.asset";
+        private const string StylizedControllerFolder =
+            "Assets/_Project/Art/Characters/Stylized/Pedestrians";
+        private const string StylizedVariantPrefabFolder =
+            PrefabFolder + "/Stylized/Pedestrians";
+        private const string StylizedPrefabPath =
+            PrefabFolder + "/Stylized/PedestrianFallback.prefab";
+        private const string StylizedDefinitionPath =
+            DataFolder + "/StylizedPedestrians.asset";
         private const float TargetHeight = 1.75f;
         private const float CapsuleRadius = 0.34f;
         private const float CapsuleHeight = 1.76f;
@@ -48,6 +56,28 @@ namespace ObliteratusAI.EditorTools
             "Suit_Female"
         };
 
+        private static readonly string[] StylizedCivilianCharacters =
+        {
+            "Casual_Male",
+            "Casual_Female",
+            "Casual2_Male",
+            "Casual2_Female",
+            "Casual3_Male",
+            "Casual3_Female",
+            "Casual_Bald",
+            "Worker_Male",
+            "Worker_Female",
+            "OldClassy_Male",
+            "OldClassy_Female",
+            "Suit_Female",
+            "Chef_Male",
+            "Chef_Female",
+            "Doctor_Male_Young",
+            "Doctor_Female_Young",
+            "Doctor_Male_Old",
+            "Doctor_Female_Old"
+        };
+
         [MenuItem("OBLITERATUS AI/Build Pedestrian Assets")]
         public static void BuildMenu()
         {
@@ -57,14 +87,48 @@ namespace ObliteratusAI.EditorTools
 
         public static PedestrianDefinition EnsureAssets()
         {
+            return EnsureAssets(
+                CivilianCharacters,
+                ControllerFolder,
+                VariantPrefabFolder,
+                PrefabPath,
+                DefinitionPath,
+                stylized: false);
+        }
+
+        public static PedestrianDefinition EnsureStylizedAssets()
+        {
+            return EnsureAssets(
+                StylizedCivilianCharacters,
+                StylizedControllerFolder,
+                StylizedVariantPrefabFolder,
+                StylizedPrefabPath,
+                StylizedDefinitionPath,
+                stylized: true);
+        }
+
+        private static PedestrianDefinition EnsureAssets(
+            string[] characterNames,
+            string controllerFolder,
+            string variantPrefabFolder,
+            string fallbackPrefabPath,
+            string definitionPath,
+            bool stylized)
+        {
             EditorBuildUtility.EnsureFolder(PrefabFolder);
             EditorBuildUtility.EnsureFolder(DataFolder);
+            EditorBuildUtility.EnsureFolder(controllerFolder);
+            EditorBuildUtility.EnsureFolder(variantPrefabFolder);
 
             GameObject fallbackPrefab = BuildPedestrianPrefab(
-                CharacterModelPath, PrefabPath, useLegacyController: true);
+                CharacterModelPath,
+                fallbackPrefabPath,
+                useLegacyController: true,
+                controllerFolder,
+                stylized);
 
-            List<GameObject> variants = new List<GameObject>(CivilianCharacters.Length);
-            foreach (string character in CivilianCharacters)
+            List<GameObject> variants = new List<GameObject>(characterNames.Length);
+            foreach (string character in characterNames)
             {
                 string modelPath = $"{CharacterPackFolder}/{character}.gltf";
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) == null)
@@ -72,11 +136,12 @@ namespace ObliteratusAI.EditorTools
                     continue;
                 }
 
-                EditorBuildUtility.EnsureFolder(VariantPrefabFolder);
                 GameObject variant = BuildPedestrianPrefab(
                     modelPath,
-                    $"{VariantPrefabFolder}/Pedestrian_{character}.prefab",
-                    useLegacyController: false);
+                    $"{variantPrefabFolder}/Pedestrian_{character}.prefab",
+                    useLegacyController: false,
+                    controllerFolder,
+                    stylized);
                 if (variant != null)
                 {
                     variants.Add(variant);
@@ -84,11 +149,11 @@ namespace ObliteratusAI.EditorTools
             }
 
             PedestrianDefinition definition =
-                AssetDatabase.LoadAssetAtPath<PedestrianDefinition>(DefinitionPath);
+                AssetDatabase.LoadAssetAtPath<PedestrianDefinition>(definitionPath);
             if (definition == null)
             {
                 definition = ScriptableObject.CreateInstance<PedestrianDefinition>();
-                AssetDatabase.CreateAsset(definition, DefinitionPath);
+                AssetDatabase.CreateAsset(definition, definitionPath);
             }
 
             if (variants.Count > 0)
@@ -96,7 +161,9 @@ namespace ObliteratusAI.EditorTools
                 definition.ConfigureVariants(
                     fallbackPrefab != null ? fallbackPrefab : variants[0],
                     variants.ToArray());
-                Debug.Log($"Pedestrian crowd uses {variants.Count} Quaternius character variants.");
+                Debug.Log(
+                    $"{(stylized ? "Stylized" : "Default")} pedestrian crowd uses "
+                    + $"{variants.Count} Quaternius character variants.");
             }
             else
             {
@@ -109,7 +176,9 @@ namespace ObliteratusAI.EditorTools
         private static GameObject BuildPedestrianPrefab(
             string modelPath,
             string prefabPath,
-            bool useLegacyController)
+            bool useLegacyController,
+            string controllerFolder,
+            bool stylized)
         {
             GameObject root = new GameObject("Pedestrian");
             int pedestrianLayer = LayerMask.NameToLayer(SimulationLayers.Pedestrian);
@@ -128,14 +197,19 @@ namespace ObliteratusAI.EditorTools
             body.interpolation = RigidbodyInterpolation.Interpolate;
 
             root.AddComponent<PedestrianAgent>();
-            AttachVisual(root, modelPath, useLegacyController);
+            AttachVisual(root, modelPath, useLegacyController, controllerFolder, stylized);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static void AttachVisual(GameObject root, string modelPath, bool useLegacyController)
+        private static void AttachVisual(
+            GameObject root,
+            string modelPath,
+            bool useLegacyController,
+            string controllerFolder,
+            bool stylized)
         {
             GameObject modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (modelAsset == null)
@@ -169,13 +243,21 @@ namespace ObliteratusAI.EditorTools
                     -bounds.center.z);
             }
 
-            ConfigureAnimation(visual, modelPath, useLegacyController);
+            if (stylized)
+            {
+                StylizedCharacterMaterialBuilder.Apply(
+                    visual,
+                    System.IO.Path.GetFileNameWithoutExtension(modelPath));
+            }
+
+            ConfigureAnimation(visual, modelPath, useLegacyController, controllerFolder);
         }
 
         private static void ConfigureAnimation(
             GameObject visual,
             string modelPath,
-            bool useLegacyController)
+            bool useLegacyController,
+            string controllerFolder)
         {
             Animator animator = visual.GetComponentInChildren<Animator>(true);
             if (animator == null)
@@ -205,10 +287,9 @@ namespace ObliteratusAI.EditorTools
             }
             else
             {
-                EditorBuildUtility.EnsureFolder(ControllerFolder);
                 string characterName = System.IO.Path.GetFileNameWithoutExtension(modelPath);
                 controller = CharacterAnimationBuilder.EnsureController(
-                    $"{ControllerFolder}/Pedestrian_{characterName}.controller",
+                    $"{controllerFolder}/Pedestrian_{characterName}.controller",
                     modelPath);
                 if (controller == null)
                 {

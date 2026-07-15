@@ -72,7 +72,7 @@ Reason: 24 kinematic traffic vehicles with staggered sensing are predictable, mu
 
 Traffic design principles are informed by Take-Two's [virtual navigation patent](https://patents.google.com/patent/US20200338450A1/en): represent roads as nodes and links, retain higher-level road knowledge, and vary traversal characteristics by vehicle or driver. This is a public design reference, not evidence of GTA V's exact implementation.
 
-Do not add dynamic lane changing, city-wide rerouting, or population streaming until hands-on play tests and a standalone memory profile show they are needed and affordable.
+Do not add dynamic lane changing, city-wide rerouting, or population streaming until hands-on play tests and a standalone frame-time profile show they improve the experience without destabilizing traffic.
 
 ## Pedestrian Simulation
 
@@ -80,8 +80,8 @@ Use a fixed pool of 28 kinematic pedestrians with analytic sidewalk paths,
 small deterministic behavior state machines, and staggered physics sensing.
 
 Reason: the compact grid does not need one NavMesh agent and path search per
-pedestrian. A fixed pool keeps memory stable and avoids runtime instantiate and
-destroy spikes, while idle actions, curb waits, crosswalk decisions, and block
+pedestrian. A fixed pool avoids runtime instantiate and destroy spikes, while
+idle actions, curb waits, crosswalk decisions, and block
 migration create more perceived variety than simply increasing crowd count.
 
 Pedestrians normally follow the inset loop around a city block. At eligible
@@ -111,9 +111,20 @@ new package or production UI dependency. The HUD is hidden until `F3`; profiler
 counters degrade to `n/a` when unavailable. `F4` records into one fixed frame
 buffer and writes only after an explicit request.
 
-Do not treat HUD memory as process RSS. It reports Unity allocated and reserved
-memory; the standalone macOS process must still be measured separately for the
-300 MB gate.
+Treat HUD counters as diagnostics rather than acceptance gates. Use standalone
+profiling to identify real regressions before changing asset quality or system
+scope.
+
+## Balanced Fidelity And Profiling
+
+Do not enforce a fixed runtime resource cap for the prototype. Select textures,
+models, characters, vehicles, foliage, and animation quality by balancing the
+approved art direction, gameplay readability, development cost, and measured
+runtime behavior.
+
+Reason: the earlier numeric target was driving visible art compromises before
+the project had a representative content set, while an unconstrained fidelity
+push would create a different imbalance.
 
 ## Water Wading
 

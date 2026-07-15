@@ -59,13 +59,43 @@ Status: **First legacy-inspired pass editor verified**
 
 - Replace graybox with modular low-poly city kit.
 - Add roads, sidewalks, buildings, props, signs, and trees.
-- Keep all art within memory budget.
+- Keep the art direction coherent and all imported visuals replaceable.
 
-## Phase 7: Budget Check
+## Phase 6B: Stylized Cartoon Visual Vertical Slice
+
+Status: **Fall Guys-inspired stylized direction approved 2026-07-14; stylized
+city sandbox generated and Play Mode smoke-tested (ITHappy Cartoon City Free +
+KayKit city/forest packs + interim Quaternius characters)**
+
+- Use `ART_DIRECTION.md` as the visual benchmark: a saturated rounded toy-city
+  with original mascot characters, soft materials, stable interactions, and a
+  restrained bounce confined to walking, jogging, and running;
+  Fall Guys is a quality reference, not a source for copied designs. The
+  `References/VisualTarget` images inform layout and density only.
+- Prove the style in one comparison block: candidate cartoon city kit,
+  original Humanoid-rigged rounded mascot, and the soft stylized shading pass
+  beside the current Quaternius block.
+- Apply the stylized shader, post-processing, bevel/normal, and palette pass
+  globally before deciding which existing assets to replace.
+- Run the no-cost comparison with ITHappy Cartoon City Free and KayKit City
+  Builder Bits before purchasing a primary city family. Evaluate Synty POLYGON
+  City next; add POLYGON Construction or Heist only when their required world
+  coverage is scheduled.
+- Keep the proven Quaternius stylized player and 18-variant crowd for the current
+  prototype. ITHappy Creative Characters Free was rejected and removed after its
+  animation-source requirements caused a blocking retargeting failure. Evaluate
+  any future replacement in an isolated rig scene before changing the sandbox.
+- Upgrade one complete block before replacing the entire district.
+- Build one enterable project building with a lobby, elevator, and three reusable
+  floor modules.
+- Keep the existing layout, traffic, and interaction systems independent from
+  the selected final art pack.
+
+## Phase 7: Performance Review
 
 Status: **Pending**
 
 - Build macOS player.
-- Measure memory.
-- Measure frame rate.
-- Reduce assets or systems before adding scope.
+- Measure frame rate, frame pacing, and loading behavior.
+- Profile representative streets, traffic, crowds, and interactions.
+- Optimize measured bottlenecks before adding more simulation complexity.

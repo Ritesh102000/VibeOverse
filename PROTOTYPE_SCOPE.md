@@ -4,7 +4,7 @@
 
 The first milestone is:
 
-8 players can walk, see each other, enter one car, and interact with 5 world objects in a small city under the memory budget.
+8 players can walk, see each other, enter one car, and interact with 5 world objects in a polished compact city.
 
 ## Include
 
@@ -41,7 +41,7 @@ The first milestone is:
 
 Start around 300 m x 300 m.
 
-Expand only after movement, multiplayer, vehicle, interaction, and memory targets pass.
+Expand only after movement, multiplayer, vehicle, interaction, and representative performance checks pass.
 
 ## Player Count
 
@@ -52,4 +52,3 @@ Then test 4.
 Only then test 8.
 
 Do not design for 50 or 100 players in the first prototype.
-

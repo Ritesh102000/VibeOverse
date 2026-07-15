@@ -32,3 +32,8 @@ UnityProject/mono_crash.*
 .DS_Store
 .vscode/
 .idea/
+
+# Local asset-pack import staging (curated copies live under UnityProject/Assets/ThirdParty)
+/Cartoon_City_Free_fbx/
+/KayKit_City_Builder_Bits_1.0_FREE/
+/KayKit_Forest_Nature_Pack_1.0_FREE/

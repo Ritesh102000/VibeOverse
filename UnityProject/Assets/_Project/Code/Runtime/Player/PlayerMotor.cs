@@ -12,6 +12,9 @@ namespace ObliteratusAI.Player
         [SerializeField] private float jumpHeight = 1.2f;
         [SerializeField] private float gravity = -22f;
         [SerializeField] private float turnSpeed = 14f;
+        [SerializeField] private float acceleration = 22f;
+        [SerializeField] private float deceleration = 30f;
+        [SerializeField, Range(0.1f, 1f)] private float airControl = 0.45f;
 
         [Header("Water wading")]
         [SerializeField, Range(0.2f, 1f)] private float wadeSpeedMultiplier = 0.55f;
@@ -20,6 +23,7 @@ namespace ObliteratusAI.Player
 
         private CharacterController controller;
         private Transform cameraTransform;
+        private Vector3 horizontalVelocity;
         private float verticalVelocity;
 
         public bool IsWading { get; private set; }
@@ -31,6 +35,7 @@ namespace ObliteratusAI.Player
 
         public void ResetMotion()
         {
+            horizontalVelocity = Vector3.zero;
             verticalVelocity = -2f;
             IsWading = false;
         }
@@ -58,14 +63,6 @@ namespace ObliteratusAI.Player
             input = Vector2.ClampMagnitude(input, 1f);
 
             Vector3 move = GetCameraRelativeMove(input);
-            if (move.sqrMagnitude > 0.001f)
-            {
-                Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation,
-                    targetRotation,
-                    turnSpeed * Time.deltaTime);
-            }
 
             bool supportedByWater = TryGetWadingFloor(
                 transform.position,
@@ -89,7 +86,29 @@ namespace ObliteratusAI.Player
             {
                 speed *= wadeSpeedMultiplier;
             }
-            Vector3 velocity = move * speed;
+
+            Vector3 targetHorizontalVelocity = move * speed;
+            float response = move.sqrMagnitude > 0.001f ? acceleration : deceleration;
+            if (!grounded)
+            {
+                response *= airControl;
+            }
+            horizontalVelocity = Vector3.MoveTowards(
+                horizontalVelocity,
+                targetHorizontalVelocity,
+                response * Time.deltaTime);
+
+            if (move.sqrMagnitude > 0.001f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
+                float turnBlend = 1f - Mathf.Exp(-turnSpeed * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    targetRotation,
+                    turnBlend);
+            }
+
+            Vector3 velocity = horizontalVelocity;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
 

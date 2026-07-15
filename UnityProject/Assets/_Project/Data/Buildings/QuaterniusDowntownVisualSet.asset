@@ -96,3 +96,7 @@ MonoBehaviour:
   planterPrefab: {fileID: 752828390943242359, guid: ddaf020ba654e4ec8b516673ce101a89, type: 3}
   manholePrefab: {fileID: 9077923511450257325, guid: dd9fc88daa95848459ae8bc162faa151, type: 3}
   acUnitPrefab: {fileID: 1639201084948486622, guid: 60a9d983ef2ab484bba401b10c2fbf93, type: 3}
+  treePrefabs: []
+  surroundTreePrefabs: []
+  surroundBushPrefabs: []
+  surroundRockPrefabs: []

@@ -137,7 +137,7 @@ UnityProject/
 : local prototype save data only.
 
 `Debugging`
-: FPS/RAM overlay, build diagnostics, test helpers.
+: performance overlay, build diagnostics, test helpers.
 
 ## Asset Replacement Pattern
 

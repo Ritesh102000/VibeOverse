@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b5f9a8372df0469bb9869277786e22b, type: 3}
+  m_Name: StylizedPedestrians
+  m_EditorClassIdentifier: 
+  pedestrianPrefab: {fileID: 5208077289969789409, guid: 011d4de105740446ca0dc7885f9385d1, type: 3}
+  pedestrianPrefabVariants:
+  - {fileID: 1191275111146276484, guid: 639f3f755ca7d4ce193eb09c8271e668, type: 3}
+  - {fileID: 4234469146699511097, guid: 85e51ad46471b4505b98462377b3cdb7, type: 3}
+  - {fileID: 5312334940542623728, guid: 65be0bf6222bb4cbdacc392c5422562a, type: 3}
+  - {fileID: 1973345725490410675, guid: 805e972e812f243549f775124737ca2c, type: 3}
+  - {fileID: 3953553863806987895, guid: 26222d74b37094c2ba79f562ea1be5f4, type: 3}
+  - {fileID: 1159062376168879860, guid: 62bdde120faa3407e9ce0c29901c98a1, type: 3}
+  - {fileID: 4751806870839070356, guid: b92dc16c83cd1427996a010fbb8428ed, type: 3}
+  - {fileID: 3702729540534850189, guid: b62726e624e774b2abbee05346b05ad0, type: 3}
+  - {fileID: 7053991003310896396, guid: eb452912153d04950a1c25c62af828ba, type: 3}
+  - {fileID: 6103834880904276286, guid: 2fae7c37e6a91473e9d57e0468301411, type: 3}
+  - {fileID: 4986891023069663880, guid: 799a86dfff7bc4ebe9015825027a2357, type: 3}
+  - {fileID: 2448204827534881593, guid: fe7f8bc6e012a4a6695f386a238cacb4, type: 3}
+  - {fileID: 8236501663461492750, guid: 76f7680d567f1415494142b42d8ed6a0, type: 3}
+  - {fileID: 585145265632781751, guid: 3716a9436018c4a03b5689d8d2fb9ba2, type: 3}
+  - {fileID: 7963323926126590093, guid: b451f35054b044cbdb4be53df7c99682, type: 3}
+  - {fileID: 950471465810467808, guid: dd426d4fc85ed45819e9aa3e932b46ad, type: 3}
+  - {fileID: 8561107563103706236, guid: 0537e552b5f1447f29a62aa53dc36967, type: 3}
+  - {fileID: 6600554943451629644, guid: 2003747d27629486bbe0510c28fc3cbd, type: 3}
+  minSpeed: 1.1
+  maxSpeed: 1.7
+  clipNaturalSpeed: 1.55
+  hiVisTint: {r: 1, g: 0.839, b: 0.431, a: 1}
+  hiVisEvery: 0
+  minIdleInterval: 7
+  maxIdleInterval: 16
+  minIdleDuration: 1.4
+  maxIdleDuration: 3.8
+  idleChance: 0.72
+  crosswalkChance: 0.48
+  crossingSpeed: 2.35
+  vehicleHurryMultiplier: 1.35

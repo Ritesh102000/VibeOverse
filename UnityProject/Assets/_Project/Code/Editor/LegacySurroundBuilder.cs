@@ -23,9 +23,20 @@ namespace ObliteratusAI.EditorTools
         private const string TextureFolder = "Assets/_Project/Art/Textures";
         private const int SplatSize = 512;
         private const int MaxTrees = 350;
+        private const int MaxBushes = 180;
         private const int MaxRocks = 80;
 
         public static void Build(Transform parent, int seed)
+        {
+            Build(parent, seed, null, null, null);
+        }
+
+        public static void Build(
+            Transform parent,
+            int seed,
+            GameObject[] preferredTrees,
+            GameObject[] preferredBushes,
+            GameObject[] preferredRocks)
         {
             TerrainSampler.SetSeed(seed);
             EditorBuildUtility.EnsureFolder(MeshFolder);
@@ -36,7 +47,8 @@ namespace ObliteratusAI.EditorTools
             Material terrain = CreateTerrainMaterial(seed);
             BuildChunks(root.transform, terrain);
             BuildWater(root.transform);
-            ScatterVegetation(root.transform, seed);
+            ScatterVegetation(
+                root.transform, seed, preferredTrees, preferredBushes, preferredRocks);
         }
 
         private static void BuildChunks(Transform parent, Material terrainMaterial)
@@ -212,10 +224,19 @@ namespace ObliteratusAI.EditorTools
             Object.DestroyImmediate(plane.GetComponent<Collider>());
         }
 
-        private static void ScatterVegetation(Transform parent, int seed)
+        private static void ScatterVegetation(
+            Transform parent,
+            int seed,
+            GameObject[] preferredTrees,
+            GameObject[] preferredBushes,
+            GameObject[] preferredRocks)
         {
-            GameObject[] treePrefabs = TreeMeshBaker.EnsureTreePrefabs(seed);
-            GameObject rockPrefab = TreeMeshBaker.EnsureRockPrefab();
+            GameObject[] treePrefabs = HasPrefabs(preferredTrees)
+                ? preferredTrees
+                : TreeMeshBaker.EnsureTreePrefabs(seed);
+            GameObject[] rockPrefabs = HasPrefabs(preferredRocks)
+                ? preferredRocks
+                : new[] { TreeMeshBaker.EnsureRockPrefab() };
 
             Transform trees = new GameObject("Trees").transform;
             trees.SetParent(parent, false);
@@ -225,13 +246,33 @@ namespace ObliteratusAI.EditorTools
                 PlaceInstance(treePrefabs[i % treePrefabs.Length], trees, treePlacements[i], $"Tree_{i}");
             }
 
+            if (HasPrefabs(preferredBushes))
+            {
+                Transform bushes = new GameObject("Bushes").transform;
+                bushes.SetParent(parent, false);
+                List<Placement> bushPlacements = ScatterBushes(seed);
+                for (int i = 0; i < bushPlacements.Count; i++)
+                {
+                    PlaceInstance(
+                        preferredBushes[i % preferredBushes.Length],
+                        bushes,
+                        bushPlacements[i],
+                        $"Bush_{i}");
+                }
+            }
+
             Transform rocks = new GameObject("Rocks").transform;
             rocks.SetParent(parent, false);
             List<Placement> rockPlacements = ScatterRocks(seed);
             for (int i = 0; i < rockPlacements.Count; i++)
             {
-                PlaceInstance(rockPrefab, rocks, rockPlacements[i], $"Rock_{i}");
+                PlaceInstance(rockPrefabs[i % rockPrefabs.Length], rocks, rockPlacements[i], $"Rock_{i}");
             }
+        }
+
+        private static bool HasPrefabs(GameObject[] prefabs)
+        {
+            return prefabs != null && prefabs.Length > 0;
         }
 
         private struct Placement
@@ -357,6 +398,38 @@ namespace ObliteratusAI.EditorTools
                     Position = new Vector3(x, s.Height - 0.3f, z),
                     Yaw = rand.NextFloat() * Mathf.PI * 2f,
                     Scale = 0.5f + rand.NextFloat() * 1.7f
+                });
+            }
+            return output;
+        }
+
+        private static List<Placement> ScatterBushes(int seed)
+        {
+            List<Placement> output = new List<Placement>();
+            DeterministicRandom rand = new DeterministicRandom(unchecked((uint)seed ^ 0xb45a91u));
+            for (int i = 0; i < 1100 && output.Count < MaxBushes; i++)
+            {
+                float x = (rand.NextFloat() * 2f - 1f) * (TerrainSampler.HalfWorld - 35f);
+                float z = (rand.NextFloat() * 2f - 1f) * (TerrainSampler.HalfWorld - 35f);
+                TerrainSampler.TerrainSample sample = TerrainSampler.Sample(x, z);
+                if (sample.ForestMask < 0.18f || sample.CityMask > 0.02f)
+                {
+                    continue;
+                }
+                if (sample.Height < TerrainSampler.WaterLevel + 0.8f || sample.Height > 55f)
+                {
+                    continue;
+                }
+                if (rand.NextFloat() > sample.ForestMask * 0.7f)
+                {
+                    continue;
+                }
+
+                output.Add(new Placement
+                {
+                    Position = new Vector3(x, sample.Height - 0.08f, z),
+                    Yaw = rand.NextFloat() * Mathf.PI * 2f,
+                    Scale = 0.65f + rand.NextFloat() * 0.8f
                 });
             }
             return output;

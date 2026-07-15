@@ -28,6 +28,23 @@ namespace ObliteratusAI.EditorTools
 
         public static GameObject Build()
         {
+            return Build(null, null, null, false);
+        }
+
+        /// <summary>
+        /// City generation against an alternate art family. A non-null
+        /// visual set replaces the Quaternius catalog; optional traffic
+        /// assets feed the parked cars; a non-null player car visual skips
+        /// the Kenney/legacy player car bake; stylizedPresentation switches
+        /// the ground surfaces and environment lighting to the approved
+        /// saturated toy-city treatment.
+        /// </summary>
+        public static GameObject Build(
+            CityVisualSet cityVisuals,
+            TrafficAssetBuilder.Result? trafficAssets,
+            GameObject playerCarVisual,
+            bool stylizedPresentation)
+        {
             Material concrete = GetOrCreateMaterial("M_LegacyConcrete", new Color(0.59f, 0.58f, 0.55f));
             Material asphalt = GetOrCreateMaterial("M_LegacyAsphalt", new Color(0.085f, 0.095f, 0.105f));
             Material paint = GetOrCreateMaterial("M_LegacyRoadPaint", new Color(0.85f, 0.85f, 0.81f));
@@ -41,32 +58,66 @@ namespace ObliteratusAI.EditorTools
                 GetOrCreateMaterial("M_StorefrontCyan", new Color(0.04f, 0.42f, 0.55f)),
                 GetOrCreateMaterial("M_StorefrontViolet", new Color(0.25f, 0.18f, 0.42f))
             };
-            CityVisualSet importedCityVisuals = QuaterniusCityAssetBuilder.EnsureAssets();
+            CityVisualSet importedCityVisuals = cityVisuals != null
+                ? cityVisuals
+                : QuaterniusCityAssetBuilder.EnsureAssets();
 
-            // Kit ground surfaces. World-scale UVs are baked into the slab
-            // meshes, so these materials keep 1:1 tiling and stay independent
-            // of the building modules' own UVs. If the kit textures are not
-            // imported the flat legacy materials remain the fallback.
-            Material kitAsphalt = QuaterniusCityAssetBuilder.EnsureLit(
-                "M_QC_RoadAsphalt", "T_Concrete_Asphalt_BaseColor.png", null, Color.white, 0.06f, 0f);
-            Material kitSidewalk = QuaterniusCityAssetBuilder.EnsureLit(
-                "M_QC_SidewalkConcrete", "T_Concrete_BaseColor.png", "T_Concrete_Normal.png",
-                Color.white, 0.10f, 0f);
-            Material roadSurface = kitAsphalt.GetTexture("_BaseMap") != null ? kitAsphalt : asphalt;
-            Material walkSurface = kitSidewalk.GetTexture("_BaseMap") != null ? kitSidewalk : concrete;
+            Material roadSurface;
+            Material walkSurface;
+            Material blockSurface = null;
+            if (stylizedPresentation)
+            {
+                // Stylized direction: clean saturated color blocks instead
+                // of photo textures on the ground planes.
+                roadSurface = GetOrCreateMaterial(
+                    "M_StylizedAsphalt", new Color(0.235f, 0.255f, 0.310f));
+                walkSurface = GetOrCreateMaterial(
+                    "M_StylizedSidewalk", new Color(0.788f, 0.745f, 0.678f));
+                blockSurface = GetOrCreateMaterial(
+                    "M_StylizedBlockPaver", new Color(0.46f, 0.51f, 0.53f));
+                StylizedSurfaceBuilder.Configure(roadSurface, walkSurface, paint);
+                StylizedSurfaceBuilder.ConfigureBlockPaver(blockSurface);
+            }
+            else
+            {
+                // Kit ground surfaces. World-scale UVs are baked into the slab
+                // meshes, so these materials keep 1:1 tiling and stay independent
+                // of the building modules' own UVs. If the kit textures are not
+                // imported the flat legacy materials remain the fallback.
+                Material kitAsphalt = QuaterniusCityAssetBuilder.EnsureLit(
+                    "M_QC_RoadAsphalt", "T_Concrete_Asphalt_BaseColor.png", null, Color.white, 0.06f, 0f);
+                Material kitSidewalk = QuaterniusCityAssetBuilder.EnsureLit(
+                    "M_QC_SidewalkConcrete", "T_Concrete_BaseColor.png", "T_Concrete_Normal.png",
+                    Color.white, 0.10f, 0f);
+                roadSurface = kitAsphalt.GetTexture("_BaseMap") != null ? kitAsphalt : asphalt;
+                walkSurface = kitSidewalk.GetTexture("_BaseMap") != null ? kitSidewalk : concrete;
+            }
 
             GameObject root = new GameObject("LegacyCityPort");
             CreateBase(root.transform, walkSurface, roadSurface);
-            LegacySurroundBuilder.Build(root.transform, LegacySurroundBuilder.DefaultSeed);
-            List<Vector4> blocks = CreateSidewalkBlocks(root.transform, walkSurface);
+            LegacySurroundBuilder.Build(
+                root.transform,
+                LegacySurroundBuilder.DefaultSeed,
+                importedCityVisuals?.SurroundTreePrefabs,
+                importedCityVisuals?.SurroundBushPrefabs,
+                importedCityVisuals?.SurroundRockPrefabs);
+            List<Vector4> blocks = CreateSidewalkBlocks(
+                root.transform, walkSurface, blockSurface);
             CreateRoadPaint(root.transform, paint);
             CreateManholes(root.transform, importedCityVisuals);
             CreateBuildings(root.transform, blocks, facades, storefronts, roof, dark, importedCityVisuals);
             CreateStreetLights(root.transform, dark, paint);
             CreateConstructionSite(root.transform, concrete, dark);
-            CityLifeDetailBuilder.Build(root.transform, LegacySurroundBuilder.DefaultSeed, importedCityVisuals);
+            CityLifeDetailBuilder.Build(
+                root.transform, LegacySurroundBuilder.DefaultSeed, importedCityVisuals, trafficAssets);
+            if (stylizedPresentation)
+            {
+                StylizedDistrictPolishBuilder.Build(root.transform, importedCityVisuals);
+            }
 
-            GameObject carVisual = CreateLegacyCarVisualPrefab();
+            GameObject carVisual = playerCarVisual != null
+                ? playerCarVisual
+                : CreateLegacyCarVisualPrefab();
 
             SetStaticRecursively(root);
 
@@ -74,7 +125,7 @@ namespace ObliteratusAI.EditorTools
             // runtime, so the signal posts must not be batched static.
             TrafficSignalBuilder.Build(root.transform);
 
-            ConfigureEnvironmentLighting();
+            ConfigureEnvironmentLighting(stylizedPresentation);
             return carVisual;
         }
 
@@ -122,7 +173,10 @@ namespace ObliteratusAI.EditorTools
             }
         }
 
-        private static List<Vector4> CreateSidewalkBlocks(Transform root, Material concrete)
+        private static List<Vector4> CreateSidewalkBlocks(
+            Transform root,
+            Material sidewalk,
+            Material blockSurface)
         {
             List<Vector4> blocks = new List<Vector4>();
             Transform blockRoot = new GameObject("SidewalkBlocks").transform;
@@ -136,21 +190,90 @@ namespace ObliteratusAI.EditorTools
                     float minZ = Streets[z] + RoadWidth * 0.5f;
                     float maxZ = Streets[z + 1] - RoadWidth * 0.5f;
                     blocks.Add(new Vector4(minX, maxX, minZ, maxZ));
+                    Material slabMaterial = blockSurface != null ? blockSurface : sidewalk;
                     GameObject slab = CreateTexturedSlab($"Block_{x}_{z}",
                         "Assets/_Project/Art/City/LegacyBlockSlab.asset",
                         new Vector3((minX + maxX) * 0.5f, SidewalkHeight, (minZ + maxZ) * 0.5f),
                         new Vector2(maxX - minX, maxZ - minZ),
                         SidewalkHeight,
                         0.25f,
-                        concrete,
+                        slabMaterial,
                         blockRoot);
                     BoxCollider collider = slab.AddComponent<BoxCollider>();
                     collider.center = new Vector3(0f, -SidewalkHeight * 0.5f, 0f);
                     collider.size = new Vector3(maxX - minX, SidewalkHeight, maxZ - minZ);
+
+                    if (blockSurface != null)
+                    {
+                        CreateSidewalkPerimeter(
+                            blockRoot,
+                            x,
+                            z,
+                            minX,
+                            maxX,
+                            minZ,
+                            maxZ,
+                            sidewalk);
+                    }
                 }
             }
 
             return blocks;
+        }
+
+        private static void CreateSidewalkPerimeter(
+            Transform parent,
+            int blockX,
+            int blockZ,
+            float minX,
+            float maxX,
+            float minZ,
+            float maxZ,
+            Material material)
+        {
+            const float width = 4f;
+            float centerX = (minX + maxX) * 0.5f;
+            float centerZ = (minZ + maxZ) * 0.5f;
+            float fullWidth = maxX - minX;
+            float fullDepth = maxZ - minZ;
+            float top = SidewalkHeight + 0.003f;
+
+            CreateTexturedSlab(
+                $"Sidewalk_{blockX}_{blockZ}_South",
+                "Assets/_Project/Art/City/StylizedSidewalkHorizontal.asset",
+                new Vector3(centerX, top, minZ + width * 0.5f),
+                new Vector2(fullWidth, width),
+                0f,
+                0.25f,
+                material,
+                parent);
+            CreateTexturedSlab(
+                $"Sidewalk_{blockX}_{blockZ}_North",
+                "Assets/_Project/Art/City/StylizedSidewalkHorizontal.asset",
+                new Vector3(centerX, top, maxZ - width * 0.5f),
+                new Vector2(fullWidth, width),
+                0f,
+                0.25f,
+                material,
+                parent);
+            CreateTexturedSlab(
+                $"Sidewalk_{blockX}_{blockZ}_West",
+                "Assets/_Project/Art/City/StylizedSidewalkVertical.asset",
+                new Vector3(minX + width * 0.5f, top, centerZ),
+                new Vector2(width, fullDepth - width * 2f),
+                0f,
+                0.25f,
+                material,
+                parent);
+            CreateTexturedSlab(
+                $"Sidewalk_{blockX}_{blockZ}_East",
+                "Assets/_Project/Art/City/StylizedSidewalkVertical.asset",
+                new Vector3(maxX - width * 0.5f, top, centerZ),
+                new Vector2(width, fullDepth - width * 2f),
+                0f,
+                0.25f,
+                material,
+                parent);
         }
 
         /// <summary>
@@ -401,7 +524,7 @@ namespace ObliteratusAI.EditorTools
 
             for (int blockIndex = 0; blockIndex < blocks.Count; blockIndex++)
             {
-                if (blockIndex == 10)
+                if (blockIndex == 10 || blockIndex == 14)
                 {
                     continue;
                 }
@@ -486,7 +609,7 @@ namespace ObliteratusAI.EditorTools
                 return false;
             }
 
-            GameObject building = new GameObject($"Building_{index}_Quaternius");
+            GameObject building = new GameObject($"Building_{index}_Imported");
             building.transform.SetParent(parent);
             building.transform.position = new Vector3(x, SidewalkHeight, z);
 
@@ -1136,29 +1259,57 @@ namespace ObliteratusAI.EditorTools
             }
         }
 
-        private static void ConfigureEnvironmentLighting()
+        private static void ConfigureEnvironmentLighting(bool stylizedPresentation)
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.87f, 0.92f, 0.96f);
-            RenderSettings.ambientEquatorColor = new Color(0.58f, 0.61f, 0.59f);
-            RenderSettings.ambientGroundColor = new Color(0.34f, 0.35f, 0.31f);
-            RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.81f, 0.87f, 0.91f);
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 220f;
-            RenderSettings.fogEndDistance = 600f;
+            if (stylizedPresentation)
+            {
+                // Bright studio-like daylight from the stylized direction:
+                // a warm key light with cooler, lower ambient keeps forms
+                // readable without washing out contact shadows.
+                RenderSettings.ambientSkyColor = new Color(0.60f, 0.73f, 0.91f);
+                RenderSettings.ambientEquatorColor = new Color(0.49f, 0.58f, 0.62f);
+                RenderSettings.ambientGroundColor = new Color(0.31f, 0.37f, 0.32f);
+                RenderSettings.fog = true;
+                RenderSettings.fogColor = new Color(0.70f, 0.82f, 0.92f);
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = 260f;
+                RenderSettings.fogEndDistance = 680f;
+            }
+            else
+            {
+                RenderSettings.ambientSkyColor = new Color(0.87f, 0.92f, 0.96f);
+                RenderSettings.ambientEquatorColor = new Color(0.58f, 0.61f, 0.59f);
+                RenderSettings.ambientGroundColor = new Color(0.34f, 0.35f, 0.31f);
+                RenderSettings.fog = true;
+                RenderSettings.fogColor = new Color(0.81f, 0.87f, 0.91f);
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = 220f;
+                RenderSettings.fogEndDistance = 600f;
+            }
 
-            const string skyPath = MaterialFolder + "/M_LegacySky.mat";
+            string skyName = stylizedPresentation ? "M_StylizedSky" : "M_LegacySky";
+            string skyPath = $"{MaterialFolder}/{skyName}.mat";
             Material sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
             if (sky == null)
             {
-                sky = new Material(Shader.Find("Skybox/Procedural")) { name = "M_LegacySky" };
+                sky = new Material(Shader.Find("Skybox/Procedural")) { name = skyName };
                 AssetDatabase.CreateAsset(sky, skyPath);
             }
-            sky.SetColor("_SkyTint", new Color(0.56f, 0.73f, 0.88f));
-            sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.46f));
-            sky.SetFloat("_AtmosphereThickness", 0.75f);
-            sky.SetFloat("_Exposure", 1.15f);
+            if (stylizedPresentation)
+            {
+                sky.SetColor("_SkyTint", new Color(0.36f, 0.68f, 1f));
+                sky.SetColor("_GroundColor", new Color(0.55f, 0.66f, 0.64f));
+                sky.SetFloat("_AtmosphereThickness", 0.82f);
+                sky.SetFloat("_Exposure", 1.14f);
+            }
+            else
+            {
+                sky.SetColor("_SkyTint", new Color(0.56f, 0.73f, 0.88f));
+                sky.SetColor("_GroundColor", new Color(0.45f, 0.48f, 0.46f));
+                sky.SetFloat("_AtmosphereThickness", 0.75f);
+                sky.SetFloat("_Exposure", 1.15f);
+            }
             EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky;
         }

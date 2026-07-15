@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f8b04c6367db4e94bf1876ffa8b54b8, type: 3}
+  m_Name: Stylized_Traffic_Pod
+  m_EditorClassIdentifier: 
+  visualPrefab: {fileID: 2527070247600633156, guid: f72158c6cab4f4204b316c57e6fc18c0, type: 3}
+  length: 4.6
+  halfWidth: 1.08
+  halfHeight: 1.05
+  minCruiseSpeed: 7
+  maxCruiseSpeed: 9
+  tintable: 0

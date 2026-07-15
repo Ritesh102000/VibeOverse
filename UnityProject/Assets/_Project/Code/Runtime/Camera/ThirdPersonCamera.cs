@@ -6,10 +6,12 @@ namespace ObliteratusAI.CameraSystem
     public sealed class ThirdPersonCamera : MonoBehaviour
     {
         [SerializeField] private Transform target;
-        [SerializeField] private Vector3 targetOffset = new Vector3(0f, 1.45f, 0f);
-        [SerializeField] private float distance = 5f;
+        [SerializeField] private Vector3 targetOffset = new Vector3(0f, 1.35f, 0f);
+        [SerializeField] private float distance = 5.2f;
+        [SerializeField] private float shoulderOffset = 0.35f;
         [SerializeField] private float mouseSensitivity = 0.12f;
-        [SerializeField] private float followSharpness = 18f;
+        [SerializeField] private float followSharpness = 14f;
+        [SerializeField] private float rotationSharpness = 20f;
         [SerializeField] private Vector2 pitchLimits = new Vector2(-25f, 65f);
         [SerializeField] private float collisionRadius = 0.25f;
         [SerializeField] private float collisionPadding = 0.15f;
@@ -28,6 +30,19 @@ namespace ObliteratusAI.CameraSystem
             target = newTarget;
             targetOffset = newOffset;
             distance = newDistance;
+        }
+
+        public void SetInitialOrbit(float initialYaw, float initialPitch)
+        {
+            yaw = initialYaw;
+            pitch = Mathf.Clamp(initialPitch, pitchLimits.x, pitchLimits.y);
+            if (target == null)
+            {
+                return;
+            }
+
+            CalculatePose(out Vector3 position, out Quaternion rotation);
+            transform.SetPositionAndRotation(position, rotation);
         }
 
         /// <summary>
@@ -72,15 +87,26 @@ namespace ObliteratusAI.CameraSystem
                     pitchLimits.y);
             }
 
-            Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
-            Vector3 pivot = target.position + targetOffset;
-            Vector3 desiredPosition = pivot - orbit * Vector3.forward * distance;
-            desiredPosition = ResolveCameraCollision(pivot, desiredPosition);
-            float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            CalculatePose(out Vector3 desiredPosition, out Quaternion desiredRotation);
+            float positionBlend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            float rotationBlend = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
 
             transform.SetPositionAndRotation(
-                Vector3.Lerp(transform.position, desiredPosition, blend),
-                orbit);
+                Vector3.Lerp(transform.position, desiredPosition, positionBlend),
+                Quaternion.Slerp(transform.rotation, desiredRotation, rotationBlend));
+        }
+
+        private void CalculatePose(out Vector3 position, out Quaternion rotation)
+        {
+            Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 pivot = target.position + targetOffset;
+            Vector3 desiredPosition = pivot
+                + orbit * new Vector3(shoulderOffset, 0f, -distance);
+            position = ResolveCameraCollision(pivot, desiredPosition);
+            Vector3 lookDirection = pivot - position;
+            rotation = lookDirection.sqrMagnitude > 0.001f
+                ? Quaternion.LookRotation(lookDirection, Vector3.up)
+                : orbit;
         }
 
         private Vector3 ResolveCameraCollision(Vector3 pivot, Vector3 desiredPosition)

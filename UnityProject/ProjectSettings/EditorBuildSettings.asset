@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Test/PlayerSandbox.unity
     guid: 9b9d05081e3544493bf75f31215e194a
+  - enabled: 1
+    path: Assets/_Project/Scenes/Test/StylizedCitySandbox.unity
+    guid: 5cb3ca99acc0e46009ef97f3c26dbb5e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

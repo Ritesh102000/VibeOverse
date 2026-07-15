@@ -10,6 +10,18 @@ This is the running implementation record for OBLITERATUS AI V2. Update it whene
 - **Play tested**: behavior was exercised in Play Mode.
 - **Build tested**: behavior was exercised in a standalone player build.
 
+## 2026-07-13 - Fixed Runtime Resource Cap Removed
+
+Status: **Documented**
+
+- Removed the former numeric RAM acceptance gate from the guardrail, scope,
+  build plan, performance guidance, technical decisions, and asset notes.
+- Visual quality, gameplay readability, development speed, and measured
+  performance jointly drive texture, model, character, vehicle, foliage, and
+  animation choices.
+- Standalone profiling remains required for frame pacing, loading stalls,
+  leaks, and measured regressions without imposing a speculative numeric gate.
+
 ## 2026-07-11 - Unity Project Baseline
 
 Status: **Editor verified**
@@ -25,8 +37,8 @@ Completed:
 
 Notes:
 
-- Unity Editor memory is not the runtime memory target.
-- The approximate 300 MB target must be measured using a standalone macOS build.
+- Baseline performance must be measured in a standalone macOS build; Editor
+  measurements are diagnostic only.
 
 ## 2026-07-11 - Milestone 1 Player Sandbox
 
@@ -64,7 +76,7 @@ Known limitations:
 - City and interaction props still use placeholder primitives.
 - Interaction UI uses prototype immediate-mode UI.
 - Movement is local only and has no networking.
-- No performance or runtime-memory claim has been made.
+- No standalone performance claim has been made.
 
 Verification checklist:
 
@@ -235,12 +247,12 @@ Verification:
 - [x] Captured and visually inspected updated elevated and street-level renders.
 - [x] Confirmed generated character, vehicle, signal, tree, and rock assets are present.
 - [ ] Play through traffic flow, signal stopping, pedestrian movement, player collision, vehicle handling, and terrain boundaries.
-- [ ] Produce and profile a standalone macOS build against the 300 MB runtime-memory target.
+- [ ] Produce and profile a standalone macOS build for frame pacing and stability.
 
 Notes:
 
 - Static validation renders confirm scene composition, but cannot prove movement quality or driving feel.
-- Unity Editor memory is not representative of standalone player memory.
+- Unity Editor performance is not representative of a standalone player.
 
 Addendum (same day, later session):
 
@@ -304,7 +316,7 @@ Status: **Automated Play Mode verified; hands-on feel test pending**
 
 Design direction:
 
-- Kept the fixed 24-car, route-distance simulation to protect the 300 MB goal; no per-car NavMesh agents or per-frame route searches were added.
+- Kept the fixed 24-car, route-distance simulation for predictable traffic behavior and frame cost; no per-car NavMesh agents or per-frame route searches were added.
 - Used the node/link, road-state, and per-driver-characteristic ideas described in Take-Two's `US20200338450A1` navigation patent as design reference, without claiming this prototype reproduces proprietary GTA implementation details.
 - Added four deterministic intersection phase offsets so the entire city no longer stops and launches in lockstep.
 - Added seeded driver profiles with small differences in acceleration, braking, following distance, launch reaction, corner speed, and yellow-light commitment.
@@ -482,8 +494,8 @@ Tests and verification:
 - [x] No gameplay exceptions were logged during the smoke test.
 - [ ] Hands-on verify F/R/F3/F4, fly-camera transition, river entry/exit, and
   whether 55 percent wading speed feels correct.
-- [ ] Record the first standalone macOS baseline; Editor memory is not the
-  300 MB target measurement.
+- [ ] Record the first standalone macOS frame-time baseline before expanding
+  simulation complexity.
 
 Parity detail and intentionally deferred old content are recorded in
 `LEGACY_FEATURE_PARITY.md`.
@@ -543,7 +555,7 @@ Verification:
 - [x] No gameplay exceptions were logged during the smoke test.
 - [ ] Reload the externally updated `PlayerSandbox` in the already-open Unity
   Editor and perform a hands-on collision, camera, traffic, and driving pass.
-- [ ] Measure the first standalone macOS memory/FPS baseline before expanding
+- [ ] Measure the first standalone macOS FPS/frame-pacing baseline before expanding
   Quaternius coverage or activating its modular roads.
 
 ## 2026-07-12 - Whole-Map Quaternius Art Replacement
@@ -551,9 +563,9 @@ Verification:
 Status: **Written and Roslyn compile verified; Unity regeneration, render
 inspection, and Play Mode verification pending**
 
-Direction change (user): the ~300 MB runtime-memory target is deprioritized
-for now, and the entire map should use Downtown City MegaKit art instead of
-the three-block pilot.
+Direction change (user): the earlier fixed resource assumption no longer
+controls asset quality, and the entire map should use Downtown City MegaKit
+art instead of the three-block pilot while retaining balanced profiling.
 
 Asset intake:
 
@@ -773,3 +785,318 @@ Addendum (crossing-corner geometry fix, play-test feedback):
   walking loop's clearance; restored the legacy 1.3 m footprint (scale
   0.65) and matching collider.
 - Editor assembly recompiled cleanly; regenerate the sandbox to apply.
+
+## 2026-07-13 - Approved AA City Visual References
+
+Status: **Documented; implementation pending**
+
+- Added the nine user-provided city concepts under `References/VisualTarget` as
+  optimized JPEG reference copies outside the Unity asset database.
+- Added `ART_DIRECTION.md` as the authoritative interpretation of their city
+  density, project-construction metaphor, street detail, interiors, vehicle
+  finish, and third-person gameplay framing.
+- Updated the README and build plan: the target is now AA-inspired grounded
+  urban quality with balanced runtime behavior, not a permanently low-poly
+  presentation.
+- Recorded that generated logos, wording, vehicle branding, and malformed image
+  details are not production assets and must be replaced with project-owned
+  content.
+- No runtime code, scene, prefab, package, or imported Unity asset changed.
+
+## 2026-07-14 - Art Direction Pivot To Stylized Cartoon
+
+Status: **Documented; implementation pending**
+
+- Replaced the 2026-07-13 AA-realistic visual target with a stylized cartoon
+  direction: slightly cartoony, saturated, toy-like city with chunky,
+  expressive minion-type characters (original designs only; no licensed
+  mascots such as the Despicable Me Minions).
+- `ART_DIRECTION.md` rewritten. The `References/VisualTarget` images are
+  demoted to composition, density, and layout references; their photoreal
+  rendering is explicitly no longer the quality bar.
+- Perceived-quality strategy: gradient toon shading, soft outlines, SSAO,
+  ACES tonemapping, saturated palette, and clean stylized surfaces carry the
+  upgrade; existing low-poly geometry (Quaternius kit, Kenney vehicles,
+  baked trees) is re-judged after the shading pass instead of being replaced
+  wholesale.
+- Primary asset candidates recorded for the Phase 6B comparison block:
+  ITHappy Cartoon City (free tier first, full pack after evaluation),
+  Stylized Water 2 for the coastal edge, chibi character packs for crowds,
+  and AI-generated original hero mascots (Meshy or Tripo, auto-rigged, on a
+  commercial license tier).
+- `README.md` style target and `BUILD_PLAN.md` Phase 6B updated to match;
+  Phase 6B renamed to "Stylized Cartoon Visual Vertical Slice" with a
+  style-proof comparison block as its first step.
+- Characters stay Unity Humanoid-rigged so `CharacterAnimationBuilder`
+  controllers retarget without behavior changes.
+- No runtime code, scene, prefab, package, or imported Unity asset changed.
+
+## 2026-07-14 - Art Direction Narrowed Toward Fall Guys
+
+Status: **Documented; implementation pending**
+
+- Narrowed the broad cartoon/minion/chibi/Astro Bot mixture to one primary
+  quality reference: Fall Guys' readability, rounded toy finish, and bold color
+  blocking, without copying its protected character or level designs.
+- The project will use original Humanoid-rigged mascot characters. Fall Guys'
+  bean silhouette, oval faceplate, costumes, branding, and level designs must
+  not be copied or traced.
+- Bounce is restricted to restrained walk, jog, and run cycles. Idle,
+  conversation, tool use, driving, sitting, and other interactions remain
+  planted; stumbling occurs only as an explicit gameplay reaction.
+- Rendering prioritizes soft gradient lighting, contact shadows, matte
+  plastic/rubber materials, rounded bevels, weighted normals, and broad clean
+  color areas. Comic outlines, realistic weathering, generic anime chibi
+  crowds, and photoreal humans are outside the target.
+- Recorded the city-pack evaluation order: ITHappy Cartoon City Free and
+  KayKit City Builder Bits first; Synty POLYGON City as the likely low-cost
+  modular base; POLYGON Construction and Heist as focused expansions; Palm City
+  and the full ITHappy collection deferred until a comparison proves value.
+- Updated `ART_DIRECTION.md`, `README.md`, and `BUILD_PLAN.md`. No runtime code,
+  scene, prefab, package, or imported asset was changed.
+
+## 2026-07-14 - Stylized City Sandbox Scene (Second Scene From New Packs)
+
+Status: **Unity generated and Play Mode smoke-tested**
+
+Asset intake (three user-provided packs, kept outside `_Project`):
+
+- `Assets/ThirdParty/ITHappy/CartoonCityFree` - 58 per-asset FBX/PNG files
+  from the free Cartoon City pack (buildings, cars, van, futuristic car,
+  palm, bushes, fountain, props). The combined scene FBXs are omitted.
+- `Assets/ThirdParty/KayLousberg/CityBuilderBits` - 42 Unity-oriented FBX
+  files + `citybits_texture.png` atlas (8 buildings with/without base,
+  5 cars, roads, props). CC0.
+- `Assets/ThirdParty/KayLousberg/ForestNaturePack` - 106 Unity-oriented FBX
+  files + `forest_texture.png` atlas (trees, bare trees, bushes, grass,
+  rocks). CC0.
+- Each folder carries a SOURCE.md with origin, license, and import notes;
+  `StylizedCityImportProcessor` applies the same static-scenery import
+  settings the Quaternius kit uses.
+
+New generation path (previous scene untouched, same base systems):
+
+- `StylizedCityAssetBuilder` bakes project-owned wrappers: 12 building
+  variants (4 ITHappy + 8 KayKit `withoutBase`) with matte URP materials
+  remapped from the imported ones (pack atlas as fallback when the importer
+  links no texture), 7 normalized street trees (6 KayKit + ITHappy palm)
+  published through the new `CityVisualSet.TreePrefabs`, a stylized traffic
+  fleet (ITHappy Car_06/Van/Futuristic_Car + KayKit taxi) on separate
+  `Stylized_Traffic_*.asset` definitions, and the KayKit sedan as player
+  car.
+- `CityVisualSet` gained optional street-tree and surround-nature arrays;
+  `CityLifeDetailBuilder` prefers it over the baked procedural trees and
+  accepts an optional traffic fleet for the parked-car pass. The stylized
+  catalog now supplies 12 forest-tree, 6 bush, and 6 rock wrappers to the
+  outskirts scatter while the legacy catalog retains procedural fallbacks.
+- `LegacyCityPortBuilder.Build(...)` overload accepts an alternate visual
+  set, traffic fleet, player car, and a stylized-presentation flag: flat
+  saturated road/sidewalk colors, brighter low-fog trilight ambient, and a
+  dedicated `M_StylizedSky`.
+- `PlayerSandboxBuilder` orchestration is parameterized through a
+  `SandboxOptions` struct (scene path, art catalog, fleet, per-scene
+  vehicle/probe/post asset paths). The original menu behavior is unchanged.
+  Stylized scenes get a global URP volume (ACES tonemapping, bloom 0.35,
+  saturation +16, vignette 0.12) and FXAA + post processing on the camera.
+- New menu `OBLITERATUS AI/Build Stylized City Sandbox` writes
+  `Assets/_Project/Scenes/Test/StylizedCitySandbox.unity` with its own
+  vehicle prefab/definition, reflection probe, and post profile assets so
+  the two sandboxes never overwrite each other. Signals, benches, billboards,
+  and the terrain mesh stay from the base scene; characters and surround
+  vegetation now use stylized-scene-specific generated assets.
+
+Verification:
+
+- [x] Runtime and editor assemblies compile with the bundled Roslyn: zero
+  errors, zero code warnings (new sources added to the generated csproj
+  lists by hand; Unity will regenerate them on focus).
+- [x] Imported the three ThirdParty folders and ran
+  `OBLITERATUS AI/Build Stylized City Sandbox`; checked building
+  variety/rotation against the street grid, tree scale in planters, traffic
+  cars driving nose-first, textures on KayKit models (atlas fallback covers
+  unlinked materials), and the post-processing grade.
+- [ ] Known limits: manholes are skipped (no kit prefab; procedural
+  bollards/planters remain), wheel spin on the new fleet depends on the FBX wheel
+  node names matching the existing wheel pattern, and vehicle materials are
+  the FBX-imported ones (a gray vehicle means the importer did not link its
+  texture - report it and it gets a remap like the buildings).
+
+## 2026-07-14 - Matching Player And NPC Asset Review
+
+Status: **Final asset recommendation documented; interim Quaternius integration
+completed below**
+
+- Confirmed the new stylized sandbox uses ITHappy Cartoon City Free as its
+  primary building/vehicle family, supported by KayKit city and nature assets.
+- Selected ITHappy Funny Characters as the preferred paid prototype family for
+  both player and crowds: same publisher, Unity 6/URP support, Humanoid rigs,
+  ready-made variants, shared atlas workflow, and sufficient modular coverage.
+- Selected ITHappy Creative Characters Free as the no-cost technical test for
+  scale, retargeting, seating, vehicle entry, and pedestrian spawning before a
+  purchase.
+- Cute Characters is not preferred because its oversized human heads move the
+  art toward generic chibi styling. City Characters matches the full Cartoon
+  City package literally but uses conventional humans rather than the approved
+  rounded mascot direction.
+- The final hero still requires project-owned Blender changes to silhouette,
+  face, outfit, palette, and branding. Crowd variants should use restrained
+  urban roles rather than novelty costumes.
+- Integration will require a project-owned character catalog and shared
+  retargeted controllers. The current builders assume animation clips are
+  embedded in each Quaternius model, so a vendor-folder path replacement would
+  be brittle and incomplete.
+- No character asset was purchased, downloaded, imported, or modified during
+  this review. No runtime code, scene, or prefab was changed.
+
+## 2026-07-14 - Stylized Characters And KayKit Outskirts Integration
+
+Status: **Implemented, regenerated, and Play Mode smoke-tested**
+
+Character integration:
+
+- Confirmed the only complete character package in Downloads was the CC0
+  Quaternius Ultimate Animated Character Pack. It remains an interim prototype
+  roster, not approval of the final hero/crowd art family.
+- Added six urban-role glTFs from that package (Chef male/female and Doctor
+  male/female, young/old), bringing retained source characters from 13 to 19.
+- The stylized scene now generates its own player prefab, 18 pedestrian
+  prefabs, pedestrian definition, and animator controllers under dedicated
+  `Stylized` paths. Rebuilding it no longer overwrites the original sandbox's
+  character outputs.
+- Added project-owned matte URP character materials. They preserve glTF
+  `baseColorFactor`, embedded textures when present, and double-sided rendering,
+  then apply the restrained saturation/matte response used by the cartoon city.
+
+Outskirts integration:
+
+- Added separate surround tree/bush/rock slots to `CityVisualSet`, leaving the
+  existing street-tree override intact.
+- The stylized catalog publishes 12 KayKit forest trees, 6 bushes, and 6 rocks.
+  `LegacySurroundBuilder` scatters them deterministically outside the city and
+  falls back to the original procedural vegetation for catalogs without them.
+- The generated scene contains 299 named outskirts tree instances, 103 bushes,
+  and 55 rocks for seed `20260702`.
+
+Verification:
+
+- [x] Unity 6 imported all six added glTFs and regenerated their `.meta` files.
+- [x] `StylizedCitySandbox.unity` rebuilt successfully; the editor log reports
+  an 18-variant crowd and no generation exceptions or C# compiler errors.
+- [x] Fifteen-second Play Mode smoke test produced no gameplay exceptions;
+  player and pedestrian colors rendered correctly in the Game view.
+- [ ] The final rounded mascot family is still unselected. Evaluate the
+  shortlisted ITHappy options before replacing the interim Quaternius roster.
+
+## 2026-07-14 - Creative Character Free Technical Integration
+
+Status: **Historical experiment; rolled back and removed on 2026-07-15**
+
+- Imported the user-provided ITHappy Creative Characters Free combined FBX and
+  texture atlas under `Assets/ThirdParty/ITHappy/CreativeCharactersFree`.
+- Added a project-owned builder that selects coherent wardrobe pieces from the
+  modular FBX and generates one player visual plus ten urban NPC variants.
+- The Creative source imports with a valid Humanoid Avatar but contains no usable
+  animation clips. Retained `Quaternius/BaseCharacter.fbx` as a motion-only
+  source and generated shared Idle, Walk, Run, SitDown, and StandUp states.
+- Added explicit source-avatar mapping and embedded-clip name normalization so
+  Unity reports every retained source clip as Humanoid motion.
+- Rebuilt `StylizedCitySandbox.unity` against `CreativePlayerVisual.prefab` and
+  `CreativePedestrians.asset`; the generated pedestrian definition references all
+  ten variants.
+- Play Mode exposed a blocking presentation defect: the Creative player and NPC
+  meshes disappear when the Animator evaluates even though the gameplay objects
+  continue moving and Unity emits no relevant exception or Avatar error.
+- Animator/skinned-mesh culling overrides, camera reframing, and nearer initial
+  crowd spawning did not correct the failure and were reverted.
+- Full reproduction evidence and attempted fixes are tracked in `BUGS.md` as
+  **BUG-001**. The later rollback entry records the final disposition.
+
+## 2026-07-15 - Creative Character Rollback
+
+Status: **Completed, regenerated, and Play Mode verified**
+
+- Confirmed the disappearing meshes were caused by the forced Quaternius-to-
+  Creative Humanoid motion source, not by the city scene, camera, renderer
+  references, or pedestrian spawning. Valid Unity Timeline Humanoid motions kept
+  the Creative meshes visible, but did not provide the required finished idle,
+  sit, and stand animation set.
+- Per project direction, restored Quaternius `Suit_Male` as the stylized player
+  and `StylizedPedestrians.asset` as the 18-variant crowd.
+- Removed the Creative source package, generated Creative prefabs/materials/
+  controller/data, Creative editor tooling, raw download copy, and temporary
+  Timeline retarget source.
+- Kept the ITHappy Cartoon City Free and KayKit city/forest packs. Rebuilding the
+  stylized sandbox still uses all 12 configured building variants plus the
+  stylized traffic, street trees, and outskirts vegetation.
+- Rebuilt `Assets/_Project/Scenes/Test/StylizedCitySandbox.unity`. Play Mode
+  visually confirmed the old player, nearby animated NPCs, traffic, and curved
+  ITHappy buildings together. The new log section contained no gameplay
+  exception, missing-reference error, Animator error, or Avatar error.
+
+## 2026-07-15 - City-Wide Stylized Polish And Floating Object Cleanup
+
+Status: **Implemented, regenerated, and log-only Play Mode smoke-tested**
+
+Presentation pass:
+
+- Added `StylizedDistrictPolishBuilder` as a stylized-scene-only presentation
+  layer. It generates a civic plaza with the ITHappy fountain, four benches,
+  four tree planters, eight KayKit shrubs, garden beds, authored wayfinding,
+  central mobility lanes, grounded block markers, pole-mounted street banners,
+  warm lamp materials, and matching furniture/construction colors.
+- Added deterministic building rotation to the stylized `CityVisualSet`, so
+  the ITHappy and KayKit building catalog no longer resolves to the same few
+  closest-size models across most blocks. The original Quaternius catalog keeps
+  its existing closest-fit behavior.
+- Rebalanced stylized asphalt, sidewalk, block paving, terrain greens, ambient
+  light, procedural sky, post processing, and material smoothness. The old
+  Quaternius player remains in use but now has a project-owned teal, coral, and
+  yellow outfit palette.
+- Restyled the player garage with isolated stylized materials, reduced the
+  cloud layer to 14 slower billboards, regenerated the cloud texture with a
+  multi-lobed silhouette, and restored matching `-90` player/camera alignment.
+- Added ITHappy fountain/sign wrapper slots to `CityVisualSet`; the current
+  plaza uses the fountain wrapper and a project-authored wayfinding pylon.
+
+Floating-object correction:
+
+- The first pass generated two awnings per building plus periodic facade
+  banners from combined renderer bounds. Irregular curved buildings and rooftop
+  vegetation made those axis-aligned bounds unsuitable attachment points,
+  producing detached colored slabs around the map.
+- Removed that entire bounds-derived building-accent system rather than adding
+  per-model offsets. The rebuilt scene contains zero `AwningX`, `AwningZ`,
+  `FacadeBanner`, or `BuildingAccents` objects. Color now comes from source
+  building variants and reliably anchored street/plaza elements.
+
+Verification:
+
+- [x] Rebuilt `Assets/_Project/Scenes/Test/StylizedCitySandbox.unity` after the
+  final Unity domain reload; the editor reported successful scene generation.
+- [x] Scene-data checks found one civic plaza/fountain/wayfinding sign, eight
+  shrub prefab overrides, 20 pole-mounted banners, 14 grounded block markers,
+  and one mobility-lane root; all detached building-accent counts are zero.
+- [x] Fifteen-second Play Mode smoke test produced no compiler, gameplay,
+  missing-reference, null-reference, or index exceptions; Play Mode was stopped.
+- [x] `git diff --check` passes for the changed polish/runtime source files.
+- [ ] No final screenshot review was performed after cleanup, per the user's
+  request to pause screenshots. Resume visual review only when requested.
+
+## 2026-07-15 - Version 0.2.0 Release Scope
+
+Status: **Prepared for GitHub release tag `v0.2.0`**
+
+- Bumped Unity `bundleVersion` from `0.1.0` to `0.2.0` for the first complete
+  stylized-city vertical-slice checkpoint.
+- Included the stylized ITHappy/KayKit city and nature intake, 18-variant
+  Quaternius crowd, stylized traffic fleet, city-life systems, civic plaza,
+  presentation polish, floating-object cleanup, documentation, and generated
+  Unity scene/prefab/data assets required to clone and open the project.
+- Verified the three root download/import folders against the curated
+  `Assets/ThirdParty` copies before cleanup: 58 ITHappy files, 42 KayKit city
+  files, 106 KayKit forest files, and both KayKit licenses matched byte-for-byte.
+- Moved those 42 MB of redundant local staging folders to the macOS Trash and
+  added repository ignore guards so future imports cannot accidentally commit
+  duplicate source-pack layouts.
+- Kept the unrelated Caterpillar operator PDF outside the release scope and
+  did not delete it.

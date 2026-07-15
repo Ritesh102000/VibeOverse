@@ -17,7 +17,7 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2999
+  m_CustomRenderQueue: 3000
   stringTagMap:
     RenderType: Transparent
   disabledShaderPasses:
@@ -54,8 +54,8 @@ Material:
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 0.82}
-    - _Color: {r: 1, g: 1, b: 1, a: 0.82}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 0.66}
+    - _Color: {r: 1, g: 1, b: 1, a: 0.66}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4009400280677256879

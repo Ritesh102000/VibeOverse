@@ -28,16 +28,19 @@ namespace ObliteratusAI.EditorTools
         /// </summary>
         public static AnimatorController EnsureController(
             string controllerPath,
-            string modelAssetPath)
+            params string[] modelAssetPaths)
         {
-            Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(modelAssetPath);
-            AnimationClip[] clips = subAssets
+            AnimationClip[] clips = (modelAssetPaths ?? System.Array.Empty<string>())
+                .Where(path => !string.IsNullOrEmpty(path))
+                .SelectMany(AssetDatabase.LoadAllAssetsAtPath)
                 .OfType<AnimationClip>()
                 .Where(clip => !clip.name.StartsWith("__preview__"))
                 .ToArray();
             AnimationClip walk = FindClip(clips, "Walk") ?? clips.FirstOrDefault();
-            AnimationClip idle = FindClip(clips, "Idle");
-            AnimationClip run = FindClip(clips, "Run");
+            AnimationClip idle = FindClip(clips, "Idle") ?? FindClip(clips, "Stance");
+            AnimationClip run = FindClip(clips, "Run")
+                ?? FindClip(clips, "Sprint")
+                ?? FindClip(clips, "Jog");
             AnimationClip sitDown = FindClip(clips, "SitDown");
             AnimationClip standUp = FindClip(clips, "StandUp");
             if (walk == null)
@@ -64,7 +67,15 @@ namespace ObliteratusAI.EditorTools
 
             EnsureParameter(controller, WalkingParameter);
             EnsureParameter(controller, RunningParameter);
-            EnsureParameter(controller, SittingParameter);
+            bool supportsSitting = sitDown != null && standUp != null && idle != null;
+            if (supportsSitting)
+            {
+                EnsureParameter(controller, SittingParameter);
+            }
+            else
+            {
+                RemoveParameter(controller, SittingParameter);
+            }
 
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
             foreach (ChildAnimatorState child in machine.states.ToArray())
@@ -128,7 +139,7 @@ namespace ObliteratusAI.EditorTools
                 }
             }
 
-            if (sitDown != null && standUp != null && idleState != null)
+            if (supportsSitting)
             {
                 AnimatorState sitState = machine.AddState("SitDown");
                 sitState.motion = sitDown; // not looped: holds the seated pose
@@ -164,10 +175,33 @@ namespace ObliteratusAI.EditorTools
             }
         }
 
+        private static void RemoveParameter(AnimatorController controller, string name)
+        {
+            AnimatorControllerParameter[] parameters = controller.parameters;
+            for (int index = parameters.Length - 1; index >= 0; index--)
+            {
+                if (parameters[index].name == name)
+                {
+                    controller.RemoveParameter(index);
+                }
+            }
+        }
+
         private static AnimationClip FindClip(AnimationClip[] clips, string name)
         {
             return clips.FirstOrDefault(
-                clip => string.Equals(clip.name, name, System.StringComparison.OrdinalIgnoreCase));
+                clip => string.Equals(
+                    NormalizeClipName(clip.name),
+                    name,
+                    System.StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static string NormalizeClipName(string clipName)
+        {
+            int separator = clipName.LastIndexOf('|');
+            string normalized = separator >= 0 ? clipName.Substring(separator + 1) : clipName;
+            int takeSuffix = normalized.IndexOf(".tak", System.StringComparison.OrdinalIgnoreCase);
+            return takeSuffix >= 0 ? normalized.Substring(0, takeSuffix) : normalized;
         }
 
         private static void EnsureLooping(AnimationClip clip)

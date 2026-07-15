@@ -55,6 +55,20 @@ namespace ObliteratusAI.City
         [SerializeField] private GameObject planterPrefab;
         [SerializeField] private GameObject manholePrefab;
         [SerializeField] private GameObject acUnitPrefab;
+        [SerializeField] private GameObject streetBinPrefab;
+        [SerializeField] private GameObject busStopPrefab;
+        [SerializeField] private GameObject plazaFountainPrefab;
+        [SerializeField] private GameObject plazaSignPrefab;
+        [SerializeField] private bool prioritizeVariantRotation;
+        // Optional street-tree overrides. When empty the builders fall back
+        // to the baked procedural trees (TreeMeshBaker).
+        [SerializeField] private GameObject[] treePrefabs = Array.Empty<GameObject>();
+        // The terrain surround is authored separately from street planting:
+        // palms and planters belong downtown, while these arrays provide the
+        // denser forest, undergrowth, and rock silhouettes outside the city.
+        [SerializeField] private GameObject[] surroundTreePrefabs = Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] surroundBushPrefabs = Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] surroundRockPrefabs = Array.Empty<GameObject>();
 
         public string SourceName => sourceName;
         public int BuildingVariantCount => buildingVariants?.Length ?? 0;
@@ -62,6 +76,14 @@ namespace ObliteratusAI.City
         public GameObject PlanterPrefab => planterPrefab;
         public GameObject ManholePrefab => manholePrefab;
         public GameObject AcUnitPrefab => acUnitPrefab;
+        public GameObject StreetBinPrefab => streetBinPrefab;
+        public GameObject BusStopPrefab => busStopPrefab;
+        public GameObject PlazaFountainPrefab => plazaFountainPrefab;
+        public GameObject PlazaSignPrefab => plazaSignPrefab;
+        public GameObject[] TreePrefabs => treePrefabs;
+        public GameObject[] SurroundTreePrefabs => surroundTreePrefabs;
+        public GameObject[] SurroundBushPrefabs => surroundBushPrefabs;
+        public GameObject[] SurroundRockPrefabs => surroundRockPrefabs;
 
         public bool TryGetClosestBuilding(float requestedHeight, int variation, out GameObject prefab)
         {
@@ -86,6 +108,39 @@ namespace ObliteratusAI.City
             if (buildingVariants == null || buildingVariants.Length == 0)
             {
                 return false;
+            }
+
+            if (prioritizeVariantRotation)
+            {
+                int validCount = 0;
+                for (int i = 0; i < buildingVariants.Length; i++)
+                {
+                    if (buildingVariants[i].Prefab != null
+                        && buildingVariants[i].SupportsCornerPlacement)
+                    {
+                        validCount++;
+                    }
+                }
+
+                if (validCount > 0)
+                {
+                    long key = (long)variation * 7L
+                        + Mathf.RoundToInt(requestedHeight * 0.25f);
+                    int wanted = (int)(Math.Abs(key) % validCount);
+                    for (int i = 0; i < buildingVariants.Length; i++)
+                    {
+                        BuildingVariant candidate = buildingVariants[i];
+                        if (candidate.Prefab == null || !candidate.SupportsCornerPlacement)
+                        {
+                            continue;
+                        }
+                        if (wanted-- == 0)
+                        {
+                            prefab = candidate.Prefab;
+                            return true;
+                        }
+                    }
+                }
             }
 
             float bestScore = float.PositiveInfinity;
@@ -125,10 +180,14 @@ namespace ObliteratusAI.City
             return true;
         }
 
-        public void Configure(string visualSource, BuildingVariant[] variants)
+        public void Configure(
+            string visualSource,
+            BuildingVariant[] variants,
+            bool rotateVariants = false)
         {
             sourceName = visualSource;
             buildingVariants = variants ?? Array.Empty<BuildingVariant>();
+            prioritizeVariantRotation = rotateVariants;
         }
 
         public void ConfigureProps(
@@ -141,6 +200,33 @@ namespace ObliteratusAI.City
             planterPrefab = planter;
             manholePrefab = manhole;
             acUnitPrefab = acUnit;
+        }
+
+        public void ConfigureTrees(GameObject[] trees)
+        {
+            treePrefabs = trees ?? Array.Empty<GameObject>();
+        }
+
+        public void ConfigureStreetProps(GameObject streetBin, GameObject busStop)
+        {
+            streetBinPrefab = streetBin;
+            busStopPrefab = busStop;
+        }
+
+        public void ConfigurePlazaProps(GameObject fountain, GameObject sign)
+        {
+            plazaFountainPrefab = fountain;
+            plazaSignPrefab = sign;
+        }
+
+        public void ConfigureSurroundNature(
+            GameObject[] trees,
+            GameObject[] bushes,
+            GameObject[] rocks)
+        {
+            surroundTreePrefabs = trees ?? Array.Empty<GameObject>();
+            surroundBushPrefabs = bushes ?? Array.Empty<GameObject>();
+            surroundRockPrefabs = rocks ?? Array.Empty<GameObject>();
         }
     }
 }

@@ -84,6 +84,37 @@ namespace ObliteratusAI.EditorTools
             return result;
         }
 
+        /// <summary>
+        /// Bake any imported model asset (FBX or GLB) into a normalized
+        /// traffic visual wrapper at the given prefab path. Used by the
+        /// stylized city pipeline; the Kenney/legacy fleet keeps its own
+        /// source-specific entry points above.
+        /// </summary>
+        internal static GameObject BuildVisualFromSource(
+            string sourcePath,
+            string prefabPath,
+            float targetLength,
+            float targetWidth,
+            bool spinWheels)
+        {
+            return BuildGlbVisual(
+                sourcePath, null, prefabPath, targetLength, spinWheels, false, targetWidth);
+        }
+
+        internal static TrafficVehicleDefinition EnsureDefinitionAsset(
+            string path,
+            GameObject visual,
+            float length,
+            float halfWidth,
+            float halfHeight,
+            float minCruise,
+            float maxCruise,
+            bool tintable)
+        {
+            return EnsureDefinition(
+                path, visual, length, halfWidth, halfHeight, minCruise, maxCruise, tintable);
+        }
+
         private static TrafficVehicleDefinition EnsureDefinition(
             string path,
             GameObject visual,

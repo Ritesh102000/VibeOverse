@@ -121,11 +121,11 @@ namespace ObliteratusAI.World
         public static Color ColorAt(in TerrainSample s, float x, float z, float slope)
         {
             float tint = Noise.Fbm(_seed + 71u, x, z, 2, 1f / 90f) * 0.06f;
-            float r = 0.396f;
-            float g = 0.596f;
-            float b = 0.286f;
-            Lerp3(ref r, ref g, ref b, 0.576f, 0.686f, 0.333f, s.MeadowMask * 0.85f);
-            Lerp3(ref r, ref g, ref b, 0.282f, 0.435f, 0.216f, s.ForestMask * 0.8f);
+            float r = 0.36f;
+            float g = 0.58f;
+            float b = 0.30f;
+            Lerp3(ref r, ref g, ref b, 0.58f, 0.68f, 0.34f, s.MeadowMask * 0.85f);
+            Lerp3(ref r, ref g, ref b, 0.25f, 0.44f, 0.20f, s.ForestMask * 0.8f);
             // Rock on steep slopes and high peaks.
             Lerp3(ref r, ref g, ref b, 0.553f, 0.553f, 0.565f, Noise.Smoothstep(0.75f, 1.15f, slope) * 0.85f);
             Lerp3(ref r, ref g, ref b, 0.553f, 0.553f, 0.565f, Noise.Smoothstep(35f, 55f, s.Height) * 0.6f);

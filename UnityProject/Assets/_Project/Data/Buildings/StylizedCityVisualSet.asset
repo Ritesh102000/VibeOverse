@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dee15e0d060d84c4d94f570263131437, type: 3}
+  m_Name: StylizedCityVisualSet
+  m_EditorClassIdentifier: 
+  sourceName: ITHappy Cartoon City Free + KayKit City Builder Bits/Forest Nature
+    (CC0)
+  buildingVariants:
+  - id: EcoGrid
+    prefab: {fileID: 5373194986224841871, guid: 6d7c1d98644d241bcbdbb0a6810de3d1, type: 3}
+    preferredHeight: 51.73708
+    preferredWidth: 30.855482
+    preferredDepth: 18.481472
+    supportsCornerPlacement: 1
+  - id: EcoSlope
+    prefab: {fileID: 4949917888939278834, guid: 92f1abfe219ed4444ae1cca974b29f34, type: 3}
+    preferredHeight: 57.38644
+    preferredWidth: 19.237823
+    preferredDepth: 38.496418
+    supportsCornerPlacement: 1
+  - id: EcoTerrace
+    prefab: {fileID: 4428520601997128058, guid: cd0504d3d99db4c7f96cbd0d3ab6d7b6, type: 3}
+    preferredHeight: 24.411568
+    preferredWidth: 19.087517
+    preferredDepth: 38.205032
+    supportsCornerPlacement: 1
+  - id: TwistedTower
+    prefab: {fileID: 2976960313897979800, guid: e766b88b4a7de4345ac693b18f343c11, type: 3}
+    preferredHeight: 53.174984
+    preferredWidth: 29.884077
+    preferredDepth: 22.897522
+    supportsCornerPlacement: 1
+  - id: BitsA
+    prefab: {fileID: 4946185938124427553, guid: f85b2f24bba9249c4b91a472f96b7362, type: 3}
+    preferredHeight: 1.5500696
+    preferredWidth: 1.2067397
+    preferredDepth: 1.4500002
+    supportsCornerPlacement: 1
+  - id: BitsB
+    prefab: {fileID: 624269594001251845, guid: 54dd79a28bf2e4474ac9964e05ca4869, type: 3}
+    preferredHeight: 1.5500695
+    preferredWidth: 1.6067396
+    preferredDepth: 1.3000001
+    supportsCornerPlacement: 1
+  - id: BitsC
+    prefab: {fileID: 4406279244230061253, guid: 4bbc8fb46a6b34f2b951c1eaa206dcdd, type: 3}
+    preferredHeight: 2.2500694
+    preferredWidth: 1.2067397
+    preferredDepth: 1.3000001
+    supportsCornerPlacement: 1
+  - id: BitsD
+    prefab: {fileID: 2078484311426289131, guid: 36c9ec16859c54b5f848fd7532d971fc, type: 3}
+    preferredHeight: 2.2500694
+    preferredWidth: 1.6067396
+    preferredDepth: 1.3000001
+    supportsCornerPlacement: 1
+  - id: BitsE
+    prefab: {fileID: 4932650919029346844, guid: 68c7faa00914b478cbc6ffb92689a0b7, type: 3}
+    preferredHeight: 2.2500694
+    preferredWidth: 2.0067396
+    preferredDepth: 1.4500003
+    supportsCornerPlacement: 1
+  - id: BitsF
+    prefab: {fileID: 6242744199745448882, guid: 9b7fc558e1e4f4cb3adc7b5718da6db5, type: 3}
+    preferredHeight: 2.2500696
+    preferredWidth: 2.0067396
+    preferredDepth: 1.3000001
+    supportsCornerPlacement: 1
+  - id: BitsG
+    prefab: {fileID: 310107395675115468, guid: 3db3bcedd888f4aa5af66eb4f8f2dab5, type: 3}
+    preferredHeight: 2.2500694
+    preferredWidth: 2.0067396
+    preferredDepth: 1.4500003
+    supportsCornerPlacement: 1
+  - id: BitsH
+    prefab: {fileID: 9160353686532775469, guid: 99c6430eaa44645b89e95ae5c3c63b71, type: 3}
+    preferredHeight: 2.9500694
+    preferredWidth: 2.0067396
+    preferredDepth: 1.3000001
+    supportsCornerPlacement: 1
+  bollardPrefab: {fileID: 0}
+  planterPrefab: {fileID: 0}
+  manholePrefab: {fileID: 0}
+  acUnitPrefab: {fileID: 0}
+  streetBinPrefab: {fileID: 6531947346515156770, guid: 4d354031796c3449f896f5bce9d3f359, type: 3}
+  busStopPrefab: {fileID: 4713003008903961058, guid: b51780990fc034cd58cf93642d328768, type: 3}
+  plazaFountainPrefab: {fileID: 5400024080936604520, guid: 4c1cae154203a4b1d853e35119462c9d, type: 3}
+  plazaSignPrefab: {fileID: 1603116628048424542, guid: 9bc4891cc7fb449458b29313bb41d205, type: 3}
+  prioritizeVariantRotation: 1
+  treePrefabs:
+  - {fileID: 1823778335403786947, guid: e5d280991940e43d5a0c6e25fd142abb, type: 3}
+  - {fileID: 5094241929623098516, guid: 191be7707b7684e439568a4d98076c26, type: 3}
+  - {fileID: 8842610060403577356, guid: 3c9fe6289a81e4a6e9bfd39239b8e1db, type: 3}
+  - {fileID: 7998471627055009153, guid: 1552119d049424d18b3a3a08b7965515, type: 3}
+  - {fileID: 150208660497977974, guid: 87fb769fd8b9f496d97408c2eca621ad, type: 3}
+  - {fileID: 9028631712614777840, guid: 2c95a881778204ab5a8509612d81e0ba, type: 3}
+  - {fileID: 6873883857538878970, guid: f68a8db554a4c4a61a569cce45269c49, type: 3}
+  surroundTreePrefabs:
+  - {fileID: 1823778335403786947, guid: e5d280991940e43d5a0c6e25fd142abb, type: 3}
+  - {fileID: 8367235075066831444, guid: f5c15a39396354fc8ad6813e41f4464c, type: 3}
+  - {fileID: 5094241929623098516, guid: 191be7707b7684e439568a4d98076c26, type: 3}
+  - {fileID: 8842610060403577356, guid: 3c9fe6289a81e4a6e9bfd39239b8e1db, type: 3}
+  - {fileID: 7998471627055009153, guid: 1552119d049424d18b3a3a08b7965515, type: 3}
+  - {fileID: 5147651959578672634, guid: f4ec5ddc5a59e4c5190d3c79d65a471b, type: 3}
+  - {fileID: 150208660497977974, guid: 87fb769fd8b9f496d97408c2eca621ad, type: 3}
+  - {fileID: 4071190366093029915, guid: 6698856288871463aa8147de2d3c3942, type: 3}
+  - {fileID: 1585435670458489134, guid: 1369c0e9a771a4e7c8a3fec6f248dbd9, type: 3}
+  - {fileID: 9028631712614777840, guid: 2c95a881778204ab5a8509612d81e0ba, type: 3}
+  - {fileID: 8934836110730766399, guid: e0182cd9c260243a898312b4eb885c5b, type: 3}
+  - {fileID: 8561265986404196406, guid: 63923773db0324b94ab372db35ef133e, type: 3}
+  surroundBushPrefabs:
+  - {fileID: 3366963990938948654, guid: 85271f1362990469a8091919f1d8e562, type: 3}
+  - {fileID: 8993402291191974055, guid: b5db29c84e9e6456895a725065ffa942, type: 3}
+  - {fileID: 6729806957588584493, guid: 7b9afd2d3b30042f4864c31c5210c479, type: 3}
+  - {fileID: 5827532961027976658, guid: f7dc3385c5a0b4d358a6ebbd87fcb82d, type: 3}
+  - {fileID: 2328534837177910295, guid: 8134e7a5dd99a4bebafbd88b705250d6, type: 3}
+  - {fileID: 4920251671370777423, guid: 8c143341c2a9d4c01b9f5125ee079236, type: 3}
+  surroundRockPrefabs:
+  - {fileID: 2899851349188211002, guid: 50f2ba103e7b6458c94a0265fd5b4f38, type: 3}
+  - {fileID: 8807476690585635775, guid: e4791b047c3c84163b279e8ee9d8c252, type: 3}
+  - {fileID: 344835571207885661, guid: f0076bc6e65ee4bd3975f3cc702e2584, type: 3}
+  - {fileID: 6480863752461802570, guid: 5f84a3341b3f54e9b9169c96b2253fdb, type: 3}
+  - {fileID: 5186301796231723927, guid: 46e9d0b9d32f34fcbbe6f4d7027fbb0e, type: 3}
+  - {fileID: 2016555315284274030, guid: 338c798cf11ed4aa4970a6f3d1168688, type: 3}

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using ObliteratusAI.City;
 using ObliteratusAI.Core;
 using ObliteratusAI.Interactions;
+using ObliteratusAI.World;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,11 +18,16 @@ namespace ObliteratusAI.EditorTools
     {
         private const float SlabTop = CityLayout.SlabTop;
 
-        public static void Build(Transform root, int seed, CityVisualSet visuals = null)
+        public static void Build(
+            Transform root,
+            int seed,
+            CityVisualSet visuals = null,
+            TrafficAssetBuilder.Result? trafficAssets = null)
         {
             BuildStreetFurniture(root, seed, visuals);
+            BuildTransitStops(root, visuals != null ? visuals.BusStopPrefab : null);
             BuildBillboards(root);
-            BuildParkedCars(root, seed);
+            BuildParkedCars(root, seed, trafficAssets);
         }
 
         // ------------------------------------------------------------------
@@ -36,6 +42,7 @@ namespace ObliteratusAI.EditorTools
             parent.SetParent(root, false);
             GameObject bollardPrefab = visuals != null ? visuals.BollardPrefab : null;
             GameObject planterPrefab = visuals != null ? visuals.PlanterPrefab : null;
+            GameObject binPrefab = visuals != null ? visuals.StreetBinPrefab : null;
 
             Material planter = EditorBuildUtility.GetOrCreateMaterial(
                 "M_Planter", new Color(0.42f, 0.384f, 0.353f), 0.1f);
@@ -52,7 +59,12 @@ namespace ObliteratusAI.EditorTools
             Material umbrella = EditorBuildUtility.GetOrCreateMaterial(
                 "M_Umbrella", new Color(0.69f, 0.204f, 0.173f), 0.25f);
 
-            GameObject[] treePrefabs = TreeMeshBaker.EnsureTreePrefabs(seed ^ 0x5721);
+            // The visual set may carry kit street trees (stylized city);
+            // otherwise the baked procedural trees remain the source.
+            GameObject[] treePrefabs =
+                visuals != null && visuals.TreePrefabs != null && visuals.TreePrefabs.Length > 0
+                    ? visuals.TreePrefabs
+                    : TreeMeshBaker.EnsureTreePrefabs(seed ^ 0x5721);
             DeterministicRandom rand = new DeterministicRandom(unchecked((uint)seed ^ 0xf0a71au));
             int treeIndex = 0;
 
@@ -69,7 +81,7 @@ namespace ObliteratusAI.EditorTools
                 {
                     FillEdge(parent, ref rand, edge.ax, edge.az, edge.bx, edge.bz,
                         planter, benchWood, benchLeg, bin, bollard, umbrellaPole, umbrella,
-                        treePrefabs, ref treeIndex, bollardPrefab, planterPrefab);
+                        treePrefabs, ref treeIndex, bollardPrefab, planterPrefab, binPrefab);
                 }
             }
         }
@@ -81,7 +93,7 @@ namespace ObliteratusAI.EditorTools
             Material planter, Material benchWood, Material benchLeg, Material bin,
             Material bollard, Material umbrellaPole, Material umbrella,
             GameObject[] treePrefabs, ref int treeIndex,
-            GameObject bollardPrefab, GameObject planterPrefab)
+            GameObject bollardPrefab, GameObject planterPrefab, GameObject binPrefab)
         {
             float len = Mathf.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
             float dx = (bx - ax) / len;
@@ -108,7 +120,7 @@ namespace ObliteratusAI.EditorTools
                 }
                 else if (kind == 4)
                 {
-                    CreateBin(parent, new Vector3(px, SlabTop, pz), bin);
+                    CreateBin(parent, new Vector3(px, SlabTop, pz), bin, binPrefab);
                 }
                 else
                 {
@@ -202,16 +214,60 @@ namespace ObliteratusAI.EditorTools
             bench.AddComponent<BenchSeat>();
         }
 
-        private static void CreateBin(Transform parent, Vector3 position, Material material)
+        private static void CreateBin(
+            Transform parent,
+            Vector3 position,
+            Material material,
+            GameObject kitPrefab)
         {
             GameObject item = new GameObject("Bin");
             item.transform.SetParent(parent, false);
             item.transform.position = position;
-            EditorBuildUtility.CreateLocalCylinder("Body", new Vector3(0f, 0.39f, 0f),
-                new Vector3(0.52f, 0.39f, 0.52f), material, item.transform);
+            if (kitPrefab != null)
+            {
+                PrefabUtility.InstantiatePrefab(kitPrefab, item.transform);
+            }
+            else
+            {
+                EditorBuildUtility.CreateLocalCylinder("Body", new Vector3(0f, 0.39f, 0f),
+                    new Vector3(0.52f, 0.39f, 0.52f), material, item.transform);
+            }
             BoxCollider collider = item.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, 0.39f, 0f);
-            collider.size = new Vector3(0.52f, 0.78f, 0.52f);
+            collider.center = new Vector3(0f, 0.44f, 0f);
+            collider.size = new Vector3(0.62f, 0.88f, 0.62f);
+        }
+
+        private static void BuildTransitStops(Transform root, GameObject busStopPrefab)
+        {
+            if (busStopPrefab == null)
+            {
+                return;
+            }
+
+            Transform parent = new GameObject("TransitStops").transform;
+            parent.SetParent(root, false);
+            var stops = new (Vector3 position, float yaw)[]
+            {
+                (new Vector3(156.8f, 0f, -34f), -90f),
+                (new Vector3(-156.8f, 0f, 34f), 90f),
+                (new Vector3(-34f, 0f, 156.8f), 180f),
+                (new Vector3(34f, 0f, -156.8f), 0f)
+            };
+
+            for (int i = 0; i < stops.Length; i++)
+            {
+                Vector3 position = stops[i].position;
+                position.y = Mathf.Max(SlabTop, TerrainSampler.HeightAt(position.x, position.z));
+                GameObject stop = new GameObject($"TransitStop_{i + 1}");
+                stop.transform.SetParent(parent, false);
+                stop.transform.SetPositionAndRotation(
+                    position,
+                    Quaternion.Euler(0f, stops[i].yaw, 0f));
+                PrefabUtility.InstantiatePrefab(busStopPrefab, stop.transform);
+                BoxCollider collider = stop.AddComponent<BoxCollider>();
+                collider.center = new Vector3(0f, 1.35f, 0f);
+                collider.size = new Vector3(3.8f, 2.7f, 1.1f);
+            }
         }
 
         private static void CreateBollard(
@@ -266,7 +322,6 @@ namespace ObliteratusAI.EditorTools
             {
                 (new Vector3(-110f, 10f, -42f), 0f),
                 (new Vector3(38f, 12f, -108f), 90f),
-                (new Vector3(112f, 11f, 42f), 180f),
                 (new Vector3(-38f, 14f, 108f), -90f)
             };
             for (int i = 0; i < boards.Length; i++)
@@ -279,6 +334,8 @@ namespace ObliteratusAI.EditorTools
                 EditorBuildUtility.CreateLocalBox("Frame", Vector3.zero,
                     new Vector3(10.4f, 4.6f, 0.3f), frame, board.transform, false);
                 EditorBuildUtility.CreateLocalBox("Face", new Vector3(0f, 0f, -0.18f),
+                    new Vector3(10f, 4.2f, 0.06f), face, board.transform);
+                EditorBuildUtility.CreateLocalBox("FaceBack", new Vector3(0f, 0f, 0.18f),
                     new Vector3(10f, 4.2f, 0.06f), face, board.transform);
                 float dropHeight = boards[i].position.y - 2.1f;
                 foreach (float side in new[] { -3.4f, 3.4f })
@@ -390,9 +447,13 @@ namespace ObliteratusAI.EditorTools
         // so vehicles can no longer be driven through. Editor-baked, so tints
         // are skipped (MaterialPropertyBlocks do not serialize).
         // ------------------------------------------------------------------
-        private static void BuildParkedCars(Transform root, int seed)
+        private static void BuildParkedCars(
+            Transform root,
+            int seed,
+            TrafficAssetBuilder.Result? trafficAssets)
         {
-            TrafficAssetBuilder.Result assets = TrafficAssetBuilder.EnsureAssets();
+            TrafficAssetBuilder.Result assets =
+                trafficAssets ?? TrafficAssetBuilder.EnsureAssets();
             GameObject[] visuals =
             {
                 assets.Car2 != null ? assets.Car2.VisualPrefab : null,

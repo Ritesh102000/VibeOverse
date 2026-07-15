@@ -26,7 +26,7 @@ namespace ObliteratusAI.EditorTools
                 AssetDatabase.CreateAsset(material, MaterialPath);
             }
             material.SetTexture("_BaseMap", texture);
-            material.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.82f));
+            material.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.66f));
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);
             material.SetOverrideTag("RenderType", "Transparent");
@@ -43,27 +43,28 @@ namespace ObliteratusAI.EditorTools
 
         private static Texture2D EnsureTexture()
         {
-            Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
-            if (existing != null)
+            EditorBuildUtility.EnsureFolder(TextureFolder);
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
+            bool created = texture == null;
+            if (created)
             {
-                return existing;
+                texture = new Texture2D(Size, Size, TextureFormat.RGBA32, true)
+                {
+                    name = "T_Cloud",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
             }
 
-            EditorBuildUtility.EnsureFolder(TextureFolder);
-            Texture2D texture = new Texture2D(Size, Size, TextureFormat.RGBA32, true)
-            {
-                name = "T_Cloud",
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
-
-            // Legacy blob stack (canvas y grows downward, so flip y).
+            // Distinct overlapping lobes keep a readable toy-cloud silhouette
+            // after the billboard is viewed at distance.
             var blobs = new (float x, float y, float r, float a)[]
             {
-                (64f, 70f, 52f, 0.85f),
-                (42f, 62f, 34f, 0.7f),
-                (88f, 60f, 30f, 0.75f),
-                (64f, 52f, 26f, 0.6f)
+                (28f, 75f, 22f, 0.78f),
+                (47f, 62f, 29f, 0.88f),
+                (70f, 53f, 34f, 0.94f),
+                (94f, 65f, 27f, 0.86f),
+                (78f, 77f, 30f, 0.84f)
             };
 
             Color32[] pixels = new Color32[Size * Size];
@@ -78,20 +79,8 @@ namespace ObliteratusAI.EditorTools
                         float dx = px - blob.x;
                         float dy = canvasY - blob.y;
                         float f = Mathf.Sqrt(dx * dx + dy * dy) / blob.r;
-                        float a;
-                        if (f >= 1f)
-                        {
-                            a = 0f;
-                        }
-                        else if (f < 0.65f)
-                        {
-                            a = Mathf.Lerp(blob.a, blob.a * 0.5f, f / 0.65f);
-                        }
-                        else
-                        {
-                            a = Mathf.Lerp(blob.a * 0.5f, 0f, (f - 0.65f) / 0.35f);
-                        }
-                        alpha = alpha + a * (1f - alpha);
+                        float a = (1f - Mathf.SmoothStep(0.76f, 1f, f)) * blob.a;
+                        alpha = Mathf.Max(alpha, a);
                     }
                     byte value = (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f);
                     pixels[py * Size + px] = new Color32(255, 255, 255, value);
@@ -100,7 +89,14 @@ namespace ObliteratusAI.EditorTools
 
             texture.SetPixels32(pixels);
             texture.Apply(true, false);
-            AssetDatabase.CreateAsset(texture, TexturePath);
+            if (created)
+            {
+                AssetDatabase.CreateAsset(texture, TexturePath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(texture);
+            }
             return texture;
         }
     }

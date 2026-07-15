@@ -10,14 +10,14 @@ namespace ObliteratusAI.World
     /// </summary>
     public sealed class CloudLayer : MonoBehaviour
     {
-        private const float DriftSpeed = 1.6f;
+        private const float DriftSpeed = 0.8f;
 
         [SerializeField] private Material material;
         [SerializeField] private int seed = 20260702;
-        [SerializeField] private int count = 46;
-        [SerializeField] private float wrap = 800f;
-        [SerializeField] private float minAltitude = 180f;
-        [SerializeField] private float maxAltitude = 280f;
+        [SerializeField] private int count = 14;
+        [SerializeField] private float wrap = 480f;
+        [SerializeField] private float minAltitude = 85f;
+        [SerializeField] private float maxAltitude = 135f;
 
         private Vector3[] _positions;
         private Vector2[] _sizes;
@@ -46,12 +46,12 @@ namespace ObliteratusAI.World
             _matrices = new Matrix4x4[count];
             for (int i = 0; i < count; i++)
             {
-                float w = 110f + rand.NextFloat() * 190f;
+                float w = 45f + rand.NextFloat() * 65f;
                 _positions[i] = new Vector3(
                     (rand.NextFloat() * 2f - 1f) * wrap,
                     minAltitude + rand.NextFloat() * (maxAltitude - minAltitude),
                     (rand.NextFloat() * 2f - 1f) * wrap);
-                _sizes[i] = new Vector2(w, w * (0.32f + rand.NextFloat() * 0.16f));
+                _sizes[i] = new Vector2(w, w * (0.34f + rand.NextFloat() * 0.10f));
             }
 
             _quad = BuildQuad();

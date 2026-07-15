@@ -12,7 +12,7 @@ It is not a full GTA clone, not a giant MMO, not a cinematic tech demo, and not 
 
 The first objective is a playable, measurable prototype:
 
-8 players can walk, see each other, enter one car, and interact with 5 world objects in a compact city while staying near the memory budget.
+8 players can walk, see each other, enter one car, and interact with 5 world objects in a polished compact city.
 
 ## Primary Constraints
 
@@ -21,7 +21,6 @@ The first objective is a playable, measurable prototype:
 - First platform: macOS.
 - Development backend: Mono.
 - Tooling: Unity Hub, Unity 6 LTS, VS Code, Codex.
-- Runtime memory target: about 300 MB in built player tests.
 - First map target: about 300 m x 300 m.
 - First multiplayer target: 2 players, then 4, then 8.
 - Keep the prototype free unless the user explicitly approves paid tools or assets.
@@ -46,7 +45,7 @@ Every feature should support at least one of these pillars.
    Models, characters, vehicles, buildings, and props must be easy to swap when better assets are found.
 
 6. **Performance Discipline**
-   Every system must respect memory, FPS, draw calls, and asset budgets.
+   Balance visual quality with frame pacing, loading behavior, simulation cost, development speed, and measured evidence.
 
 ## LLM Behavior Principles
 
@@ -69,7 +68,7 @@ The LLM must treat accuracy as a production requirement.
 - For Codex/OpenAI tooling claims, verify against official OpenAI documentation or current session capabilities.
 - For asset licensing claims, inspect the asset's actual license file, marketplace page, or source page before saying it is safe to use.
 - For old-project behavior, inspect the relevant source file before describing how it works.
-- For performance or memory claims, measure a build or clearly label the number as a target or estimate.
+- For performance claims, measure a build or clearly label the number as a target or estimate.
 
 ### Use Bounded Language
 
@@ -177,7 +176,7 @@ Before changing the project, answer these questions:
 
 1. What player-facing improvement does this create?
 2. Does it support the current milestone?
-3. Does it fit the memory and performance budget?
+3. Does it preserve acceptable frame pacing and runtime stability?
 4. Can it be replaced or removed later?
 5. Does it keep assets swappable?
 6. Does it avoid paid or legally risky dependencies?
@@ -219,8 +218,8 @@ Every serious asset should have:
 - source
 - license
 - expected scale
-- triangle budget
-- texture budget
+- triangle count and LOD plan
+- texture resolution and material strategy
 - prefab wrapper
 - collider strategy
 - approval status
@@ -271,7 +270,7 @@ Build in this order:
 5. Graybox city district.
 6. Basic interaction prompt.
 7. One vehicle with enter, drive, exit.
-8. Local build and memory check.
+8. Local build and performance check.
 9. Two-player multiplayer prototype.
 10. Asset catalog and model replacement pipeline.
 
@@ -314,12 +313,12 @@ Do not start with multiplayer, large maps, or final art.
 - Ownership is clear.
 - No major sync spam or unstable jitter.
 
-### Gate 6: Budget
+### Gate 6: Performance
 
 - Built macOS player is profiled.
-- Memory is measured.
-- FPS is measured.
-- Any expansion waits until the budget is understood.
+- FPS and frame pacing are measured.
+- Loading stalls and gameplay errors are investigated.
+- Expansion decisions use measured evidence rather than speculative caps.
 
 ## Stop Conditions
 

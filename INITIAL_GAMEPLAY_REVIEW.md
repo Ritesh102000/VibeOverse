@@ -164,7 +164,7 @@ large tree canopies create clutter without adding destinations.
 - More than 24 traffic vehicles or 28 pedestrians
 
 These systems should wait until the five-minute mission is enjoyable and a
-standalone macOS build has been profiled against the memory target.
+representative standalone macOS build has stable frame pacing.
 
 ## Reference Direction
 
@@ -175,5 +175,5 @@ standalone macOS build has been profiled against the memory target.
   systemic opportunities that must coexist with structured narrative:
   https://gdcvault.com/play/1020573/Free-Range-AI-Creating-Compelling
 - GDC's "Cities at Scale" session emphasizes scheduling traffic flow,
-  spawning, LOD, path following, and player interaction under a fixed budget:
+  spawning, LOD, path following, and player interaction at city scale:
   https://gdcvault.com/play/1027985/AI-Summit-Cities-at-Scale

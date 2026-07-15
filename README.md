@@ -2,6 +2,8 @@
 
 Unity prototype for a small open-world multiplayer city experience.
 
+Current prototype version: **0.2.0** (stylized city vertical slice).
+
 ## Direction
 
 - Build in Unity, not Three.js, for V2.
@@ -15,21 +17,25 @@ Create a compact city district where a few players can walk around, see each oth
 
 ## Style Target
 
-Vice City-era inspired readability and density, not copied assets, map, UI, names, music, or missions.
+The approved direction is recorded in `ART_DIRECTION.md`: a saturated,
+rounded toy-city with the readability, finish, and playful motion associated
+with Fall Guys, using completely original mascot characters and branding.
+Character bounce is limited to a restrained walk/jog/run treatment; idle and
+interaction poses remain stable.
+The images under
+`References/VisualTarget` are composition and layout references only, not a
+rendering-quality benchmark.
 
 The art direction should be:
 
-- low-poly but clean
-- colorful but restrained
-- modular city blocks
-- baked lighting
-- simple materials
-- strong silhouettes
-- fogged distance
-
-## Hard Constraint
-
-Aim for about 300 MB runtime memory in built player tests.
+- rounded and chunky in proportion, saturated in color, readable in motion
+- carried by readable walk-cycle personality, soft gradient shading, clean matte surfaces,
+  and post-processing
+  rather than polygon detail or photoreal PBR
+- modular enough to support buildings that grow floor by floor
+- rich at street level, with coherent roads, curbs, storefronts, and props
+- dense around the active block while using simpler background city shells
+- consistent across buildings, vehicles, people, foliage, signage, and interiors
 
 ## Unity Structure
 
@@ -50,7 +56,8 @@ Before major design, code, asset, or architecture decisions, read `GUARDRAIL.md`
 - `DEVELOPMENT_LOG.md` records completed work, controls, verification state, and known limitations.
 - `BUILD_PLAN.md` defines milestone order and current progress.
 - `TECHNICAL_DECISIONS.md` records agreed technology choices.
-- `PERFORMANCE_BUDGET.md` defines measurable runtime limits.
+- `ART_DIRECTION.md` defines the approved visual target and reference set.
+- `PERFORMANCE_GUIDELINES.md` defines the profiling and optimization approach.
 - `INITIAL_GAMEPLAY_REVIEW.md` compares the current city with GTA-style open-world design and ranks the next gameplay improvements.
 - `LEGACY_FEATURE_PARITY.md` tracks which old-project capabilities were restored, replaced, or deliberately deferred.
 

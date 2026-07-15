@@ -40,5 +40,5 @@ Last reviewed: 2026-07-12.
 2. Build four readable concept landmarks for projects, tools, agents, and the
    marketplace, with replaceable labels and interiors deferred.
 3. Replace placeholder billboard graphics with a small pooled sign system.
-4. Complete a standalone macOS memory/FPS baseline before adding vegetation or
-   expanding the terrain content.
+4. Complete a standalone macOS FPS/frame-pacing baseline before adding more
+   simulation-heavy vegetation or expanding terrain content.

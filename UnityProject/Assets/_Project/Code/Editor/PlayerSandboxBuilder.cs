@@ -13,6 +13,7 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace ObliteratusAI.EditorTools
@@ -36,8 +37,62 @@ namespace ObliteratusAI.EditorTools
         private const string ReflectionProbePath =
             "Assets/_Project/Scenes/Lighting/DowntownReflectionProbe.exr";
 
+        /// <summary>
+        /// Everything that differs between the sandbox variants. The
+        /// stylized city scene supplies its own scene path, art catalog,
+        /// traffic fleet, player car, and per-scene asset paths so the two
+        /// scenes never overwrite each other's baked assets.
+        /// </summary>
+        internal struct SandboxOptions
+        {
+            public string ScenePath;
+            public ObliteratusAI.City.CityVisualSet CityVisuals;
+            public TrafficAssetBuilder.Result? TrafficAssets;
+            public GameObject PlayerCarVisual;
+            public bool Stylized;
+            public string VehicleDefinitionPath;
+            public string VehicleVisualPrefabPath;
+            public string VehiclePrefabPath;
+            public string ReflectionProbePath;
+            public string PostProfilePath;
+            public string PlayerPrefabPath;
+            public string PlayerCharacterControllerPath;
+            public GameObject PlayerCharacterVisualPrefab;
+            public string[] PlayerAnimationSourcePaths;
+            public PedestrianDefinition PedestrianDefinition;
+            public bool StylizedCharacters;
+        }
+
+        private static SandboxOptions DefaultOptions()
+        {
+            return new SandboxOptions
+            {
+                ScenePath = ScenePath,
+                CityVisuals = null,
+                TrafficAssets = null,
+                PlayerCarVisual = null,
+                Stylized = false,
+                VehicleDefinitionPath = VehicleDefinitionPath,
+                VehicleVisualPrefabPath = VehicleVisualPrefabPath,
+                VehiclePrefabPath = VehiclePrefabPath,
+                ReflectionProbePath = ReflectionProbePath,
+                PostProfilePath = null,
+                PlayerPrefabPath = PlayerPrefabPath,
+                PlayerCharacterControllerPath = PlayerCharacterControllerPath,
+                PlayerCharacterVisualPrefab = null,
+                PlayerAnimationSourcePaths = new[] { PlayerCharacterModelPath },
+                PedestrianDefinition = null,
+                StylizedCharacters = false
+            };
+        }
+
         [MenuItem("OBLITERATUS AI/Build Player Sandbox")]
         public static void Build()
+        {
+            BuildSandbox(DefaultOptions());
+        }
+
+        internal static void BuildSandbox(SandboxOptions options)
         {
             ProjectLayerBootstrap.EnsureLayers();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -46,38 +101,61 @@ namespace ObliteratusAI.EditorTools
             Material vehicleBody = GetOrCreateMaterial("M_VehicleBody", new Color(0.04f, 0.72f, 0.66f));
             Material vehicleTrim = GetOrCreateMaterial("M_VehicleTrim", new Color(0.025f, 0.035f, 0.045f));
 
-            ReflectionProbe reflectionProbe = CreateLighting();
+            ReflectionProbe reflectionProbe = CreateLighting(options.Stylized);
             CreateWind();
-            GameObject legacyVehicleVisual = LegacyCityPortBuilder.Build();
-            GameObject player = CreatePlayer(playerMaterial);
-            CreateCamera(player.transform);
-            CreateGarage();
-            CreateVehicle(vehicleBody, vehicleTrim, legacyVehicleVisual);
-            CreateCityLifeSystems();
+            GameObject playerVehicleVisual = LegacyCityPortBuilder.Build(
+                options.CityVisuals,
+                options.TrafficAssets,
+                options.PlayerCarVisual,
+                options.Stylized);
+            GameObject player = CreatePlayer(
+                playerMaterial,
+                options.PlayerCharacterControllerPath,
+                options.StylizedCharacters,
+                options.PlayerCharacterVisualPrefab,
+                options.PlayerAnimationSourcePaths);
+            CreateCamera(player.transform, options.Stylized);
+            CreateGarage(options.Stylized);
+            CreateVehicle(
+                vehicleBody,
+                vehicleTrim,
+                playerVehicleVisual,
+                options.VehicleDefinitionPath,
+                options.VehicleVisualPrefabPath,
+                options.VehiclePrefabPath);
+            CreateCityLifeSystems(options.TrafficAssets, options.PedestrianDefinition);
+            if (options.Stylized)
+            {
+                CreatePostProcessingVolume(options.PostProfilePath);
+            }
 
-            PrefabUtility.SaveAsPrefabAssetAndConnect(player, PlayerPrefabPath, InteractionMode.AutomatedAction);
+            PrefabUtility.SaveAsPrefabAssetAndConnect(
+                player, options.PlayerPrefabPath, InteractionMode.AutomatedAction);
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            BakeReflectionProbe(reflectionProbe);
+            EditorSceneManager.SaveScene(scene, options.ScenePath);
+            BakeReflectionProbe(reflectionProbe, options.ReflectionProbePath);
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddSceneToBuildSettings();
+            EditorSceneManager.SaveScene(scene, options.ScenePath);
+            AddSceneToBuildSettings(options.ScenePath);
             AssetDatabase.SaveAssets();
 
             Selection.activeGameObject = player;
             SceneView.lastActiveSceneView?.FrameSelected();
-            Debug.Log($"Player sandbox created at {ScenePath}");
+            Debug.Log($"Player sandbox created at {options.ScenePath}");
         }
 
-        private static ReflectionProbe CreateLighting()
+        private static ReflectionProbe CreateLighting(bool stylized)
         {
             GameObject lightObject = new GameObject("Sun");
             Light sun = lightObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(0.95f, 0.97f, 1f);
-            sun.intensity = 1.6f;
+            sun.color = stylized
+                ? new Color(1f, 0.94f, 0.84f)
+                : new Color(0.95f, 0.97f, 1f);
+            sun.intensity = stylized ? 1.25f : 1.6f;
             sun.shadows = LightShadows.Soft;
-            lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            sun.shadowStrength = stylized ? 0.82f : 1f;
+            lightObject.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
 
             // Stand-in for the legacy player-following sun rig: a directional
             // light with enough shadow range to cover the downtown view.
@@ -116,24 +194,24 @@ namespace ObliteratusAI.EditorTools
             return probe;
         }
 
-        private static void BakeReflectionProbe(ReflectionProbe probe)
+        private static void BakeReflectionProbe(ReflectionProbe probe, string probePath)
         {
             EditorBuildUtility.EnsureFolder("Assets/_Project/Scenes/Lighting");
-            if (AssetDatabase.LoadAssetAtPath<Texture>(ReflectionProbePath) != null)
+            if (AssetDatabase.LoadAssetAtPath<Texture>(probePath) != null)
             {
-                AssetDatabase.DeleteAsset(ReflectionProbePath);
+                AssetDatabase.DeleteAsset(probePath);
             }
 
-            if (!Lightmapping.BakeReflectionProbe(probe, ReflectionProbePath))
+            if (!Lightmapping.BakeReflectionProbe(probe, probePath))
             {
                 Debug.LogWarning(
-                    $"Downtown reflection probe could not be baked to {ReflectionProbePath}.",
+                    $"Downtown reflection probe could not be baked to {probePath}.",
                     probe);
                 return;
             }
 
-            AssetDatabase.ImportAsset(ReflectionProbePath, ImportAssetOptions.ForceUpdate);
-            Texture bakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(ReflectionProbePath);
+            AssetDatabase.ImportAsset(probePath, ImportAssetOptions.ForceUpdate);
+            Texture bakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(probePath);
             probe.mode = ReflectionProbeMode.Custom;
             probe.customBakedTexture = bakedTexture;
             EditorUtility.SetDirty(probe);
@@ -150,13 +228,20 @@ namespace ObliteratusAI.EditorTools
                 pulseFrequency: 0.11f);
         }
 
-        private static GameObject CreatePlayer(Material material)
+        private static GameObject CreatePlayer(
+            Material material,
+            string controllerPath,
+            bool stylizedCharacters,
+            GameObject preferredVisualPrefab,
+            string[] animationSourcePaths)
         {
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "PrototypePlayer";
-            // Spawns on the garage forecourt at the east ring road, not in
-            // the middle of a street.
-            player.transform.position = new Vector3(157f, 1.35f, 22f);
+            // Start on the inner east sidewalk, facing the active district.
+            // The home garage stays directly across the ring road.
+            player.transform.SetPositionAndRotation(
+                new Vector3(142f, 1.15f, 22f),
+                Quaternion.Euler(0f, -90f, 0f));
             Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
             player.GetComponent<Renderer>().sharedMaterial = material;
 
@@ -168,15 +253,29 @@ namespace ObliteratusAI.EditorTools
             controller.slopeLimit = 50f;
             player.AddComponent<PlayerMotor>();
             player.AddComponent<PlayerInteractor>();
-            AttachCharacterVisual(player, material);
+            AttachCharacterVisual(
+                player,
+                material,
+                controllerPath,
+                stylizedCharacters,
+                preferredVisualPrefab,
+                animationSourcePaths);
             return player;
         }
 
-        private static void AttachCharacterVisual(GameObject player, Material fallbackMaterial)
+        private static void AttachCharacterVisual(
+            GameObject player,
+            Material fallbackMaterial,
+            string controllerPath,
+            bool stylizedCharacters,
+            GameObject preferredVisualPrefab,
+            string[] animationSourcePaths)
         {
             Renderer capsuleRenderer = player.GetComponent<Renderer>();
             string modelPath = PlayerCharacterModelPath;
-            GameObject modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            GameObject modelAsset = preferredVisualPrefab != null
+                ? preferredVisualPrefab
+                : AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (modelAsset == null)
             {
                 modelPath = CharacterModelPath;
@@ -220,14 +319,22 @@ namespace ObliteratusAI.EditorTools
                 visual.transform.position += Vector3.up * (capsuleFeetY - bounds.min.y);
             }
 
+            if (stylizedCharacters)
+            {
+                StylizedCharacterMaterialBuilder.Apply(visual, "Player_SuitMale");
+            }
+
             capsuleRenderer.enabled = false;
-            ConfigureCharacterAnimation(player, visual, modelPath);
+            ConfigureCharacterAnimation(
+                player, visual, modelPath, controllerPath, animationSourcePaths);
         }
 
         private static void ConfigureCharacterAnimation(
             GameObject player,
             GameObject visual,
-            string modelPath)
+            string modelPath,
+            string controllerPath,
+            string[] animationSourcePaths)
         {
             Animator animator = visual.GetComponentInChildren<Animator>(true);
             if (animator == null)
@@ -237,12 +344,15 @@ namespace ObliteratusAI.EditorTools
             }
 
             AnimatorController controller;
-            if (modelPath == PlayerCharacterModelPath)
+            if (animationSourcePaths != null && animationSourcePaths.Length > 0)
             {
-                // Quaternius character: Idle/Walk controller from its own
-                // clip set.
+                // Quaternius characters use their embedded clip set; modular
+                // Humanoid visuals can instead use a dedicated retarget source.
                 controller = CharacterAnimationBuilder.EnsureController(
-                    PlayerCharacterControllerPath, modelPath);
+                    string.IsNullOrEmpty(controllerPath)
+                        ? PlayerCharacterControllerPath
+                        : controllerPath,
+                    animationSourcePaths);
             }
             else
             {
@@ -301,16 +411,87 @@ namespace ObliteratusAI.EditorTools
             return hasBounds;
         }
 
-        private static void CreateCamera(Transform target)
+        private static void CreateCamera(Transform target, bool stylized)
         {
             GameObject cameraObject = new GameObject("GameplayCamera", typeof(UnityEngine.Camera), typeof(AudioListener));
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = target.position + new Vector3(0f, 3f, -5f);
             UnityEngine.Camera gameCamera = cameraObject.GetComponent<UnityEngine.Camera>();
-            gameCamera.fieldOfView = 65f;
+            gameCamera.fieldOfView = stylized ? 58f : 65f;
             gameCamera.nearClipPlane = 0.1f;
             gameCamera.farClipPlane = 500f;
-            cameraObject.AddComponent<ThirdPersonCamera>().SetTarget(target);
+            if (stylized)
+            {
+                UniversalAdditionalCameraData cameraData =
+                    gameCamera.GetUniversalAdditionalCameraData();
+                cameraData.renderPostProcessing = true;
+                cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            }
+            ThirdPersonCamera followCamera = cameraObject.AddComponent<ThirdPersonCamera>();
+            followCamera.SetTarget(target);
+            if (stylized)
+            {
+                followCamera.SetInitialOrbit(-90f, 12f);
+            }
+        }
+
+        /// <summary>
+        /// Global URP volume for the stylized scene: ACES tonemapping,
+        /// restrained bloom, and a saturation push — the approved "soft
+        /// gradient, saturated toy-city" grade without ink outlines.
+        /// </summary>
+        private static void CreatePostProcessingVolume(string profilePath)
+        {
+            EditorBuildUtility.EnsureFolder("Assets/_Project/Scenes/Lighting");
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            Tonemapping tonemapping = EnsureOverride<Tonemapping>(profile);
+            tonemapping.mode.Override(TonemappingMode.ACES);
+
+            Bloom bloom = EnsureOverride<Bloom>(profile);
+            bloom.intensity.Override(0.24f);
+            bloom.threshold.Override(1.15f);
+            bloom.scatter.Override(0.55f);
+
+            ColorAdjustments colorAdjustments = EnsureOverride<ColorAdjustments>(profile);
+            colorAdjustments.saturation.Override(10f);
+            colorAdjustments.contrast.Override(4f);
+            colorAdjustments.postExposure.Override(0.12f);
+
+            WhiteBalance whiteBalance = EnsureOverride<WhiteBalance>(profile);
+            whiteBalance.temperature.Override(4f);
+            whiteBalance.tint.Override(-2f);
+
+            Vignette vignette = EnsureOverride<Vignette>(profile);
+            vignette.intensity.Override(0.08f);
+            vignette.smoothness.Override(0.32f);
+
+            EditorUtility.SetDirty(profile);
+
+            GameObject volumeObject = new GameObject("StylizedPostVolume");
+            Volume volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = profile;
+        }
+
+        private static T EnsureOverride<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (profile.TryGet(out T component))
+            {
+                component.active = true;
+                return component;
+            }
+
+            component = profile.Add<T>(true);
+            if (EditorUtility.IsPersistent(profile))
+            {
+                AssetDatabase.AddObjectToAsset(component, profile);
+            }
+            return component;
         }
 
         /// <summary>
@@ -319,11 +500,17 @@ namespace ObliteratusAI.EditorTools
         /// rolls out smoothly, and VehicleGarageReturn teleports the car back
         /// to this slot when abandoned.
         /// </summary>
-        private static void CreateGarage()
+        private static void CreateGarage(bool stylized)
         {
-            Material wall = GetOrCreateMaterial("M_GarageWall", new Color(0.62f, 0.60f, 0.56f));
-            Material floor = GetOrCreateMaterial("M_GarageFloor", new Color(0.30f, 0.31f, 0.33f));
-            Material roof = GetOrCreateMaterial("M_GarageRoof", new Color(0.22f, 0.22f, 0.24f));
+            Material wall = GetOrCreateMaterial(
+                stylized ? "M_StylizedGarageWall" : "M_GarageWall",
+                stylized ? new Color(0.70f, 0.82f, 0.82f) : new Color(0.62f, 0.60f, 0.56f));
+            Material floor = GetOrCreateMaterial(
+                stylized ? "M_StylizedGarageFloor" : "M_GarageFloor",
+                stylized ? new Color(0.20f, 0.28f, 0.32f) : new Color(0.30f, 0.31f, 0.33f));
+            Material roof = GetOrCreateMaterial(
+                stylized ? "M_StylizedGarageRoof" : "M_GarageRoof",
+                stylized ? new Color(0.055f, 0.22f, 0.30f) : new Color(0.22f, 0.22f, 0.24f));
 
             GameObject garage = new GameObject("Garage");
             CreatePrimitive("DrivewayPad", PrimitiveType.Cube,
@@ -338,12 +525,29 @@ namespace ObliteratusAI.EditorTools
                 new Vector3(156.6f, 2.85f, 14f), new Vector3(0.3f, 0.9f, 6.4f), wall, garage.transform);
             CreatePrimitive("Roof", PrimitiveType.Cube,
                 new Vector3(160.2f, 3.35f, 14f), new Vector3(7.8f, 0.3f, 7.0f), roof, garage.transform);
+
+            if (stylized)
+            {
+                Material coral = GetOrCreateMaterial(
+                    "M_StylizedGarageCoral", new Color(0.94f, 0.31f, 0.36f));
+                Material yellow = GetOrCreateMaterial(
+                    "M_StylizedGarageYellow", new Color(0.98f, 0.72f, 0.18f));
+                CreatePrimitive("FrontFascia", PrimitiveType.Cube,
+                    new Vector3(156.38f, 3.12f, 14f), new Vector3(0.16f, 0.35f, 6.55f), coral, garage.transform);
+                CreatePrimitive("NorthTrim", PrimitiveType.Cube,
+                    new Vector3(160.2f, 2.15f, 17.23f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
+                CreatePrimitive("SouthTrim", PrimitiveType.Cube,
+                    new Vector3(160.2f, 2.15f, 10.77f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
+            }
         }
 
         private static void CreateVehicle(
             Material bodyMaterial,
             Material trimMaterial,
-            GameObject preferredVisualPrefab)
+            GameObject preferredVisualPrefab,
+            string definitionPath,
+            string visualPrefabPath,
+            string vehiclePrefabPath)
         {
             GameObject visualPrefab = preferredVisualPrefab;
             if (visualPrefab == null)
@@ -368,15 +572,15 @@ namespace ObliteratusAI.EditorTools
                     wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                 }
 
-                visualPrefab = PrefabUtility.SaveAsPrefabAsset(visualRoot, VehicleVisualPrefabPath);
+                visualPrefab = PrefabUtility.SaveAsPrefabAsset(visualRoot, visualPrefabPath);
                 Object.DestroyImmediate(visualRoot);
             }
 
-            VehicleDefinition definition = AssetDatabase.LoadAssetAtPath<VehicleDefinition>(VehicleDefinitionPath);
+            VehicleDefinition definition = AssetDatabase.LoadAssetAtPath<VehicleDefinition>(definitionPath);
             if (definition == null)
             {
                 definition = ScriptableObject.CreateInstance<VehicleDefinition>();
-                AssetDatabase.CreateAsset(definition, VehicleDefinitionPath);
+                AssetDatabase.CreateAsset(definition, definitionPath);
             }
 
             definition.ConfigurePrototype(visualPrefab);
@@ -423,12 +627,15 @@ namespace ObliteratusAI.EditorTools
             vehicle.AddComponent<VehicleGarageReturn>()
                 .Configure(new Vector3(160.4f, 0.75f, 14f), -90f);
             PrefabUtility.InstantiatePrefab(visualPrefab, vehicle.transform);
-            PrefabUtility.SaveAsPrefabAssetAndConnect(vehicle, VehiclePrefabPath, InteractionMode.AutomatedAction);
+            PrefabUtility.SaveAsPrefabAssetAndConnect(vehicle, vehiclePrefabPath, InteractionMode.AutomatedAction);
         }
 
-        private static void CreateCityLifeSystems()
+        private static void CreateCityLifeSystems(
+            TrafficAssetBuilder.Result? preferredTraffic,
+            PedestrianDefinition preferredPedestrians)
         {
-            TrafficAssetBuilder.Result trafficAssets = TrafficAssetBuilder.EnsureAssets();
+            TrafficAssetBuilder.Result trafficAssets =
+                preferredTraffic ?? TrafficAssetBuilder.EnsureAssets();
             TrafficSignalNetwork signals = Object.FindFirstObjectByType<TrafficSignalNetwork>();
 
             GameObject trafficObject = new GameObject("TrafficSystem");
@@ -439,7 +646,10 @@ namespace ObliteratusAI.EditorTools
                 trafficAssets.Truck,
                 trafficAssets.Pod);
 
-            PedestrianDefinition pedestrianDefinition = PedestrianAssetBuilder.EnsureAssets();
+            PedestrianDefinition pedestrianDefinition =
+                preferredPedestrians != null
+                    ? preferredPedestrians
+                    : PedestrianAssetBuilder.EnsureAssets();
             GameObject pedestrianObject = new GameObject("PedestrianSystem");
             pedestrianObject.AddComponent<PedestrianSystem>().Configure(
                 pedestrianDefinition,
@@ -508,15 +718,15 @@ namespace ObliteratusAI.EditorTools
             return material;
         }
 
-        private static void AddSceneToBuildSettings()
+        private static void AddSceneToBuildSettings(string scenePath)
         {
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-            if (scenes.Exists(scene => scene.path == ScenePath))
+            if (scenes.Exists(scene => scene.path == scenePath))
             {
                 return;
             }
 
-            scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            scenes.Add(new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
     }
