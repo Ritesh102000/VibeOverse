@@ -20,6 +20,10 @@ namespace ObliteratusAI.EditorTools
 {
     public static class PlayerSandboxBuilder
     {
+        private const float GarageFloorSurfaceY = 0.05f;
+        private const float ParkedVehicleClearance = 0.002f;
+        private const string VehiclePhysicsMaterialPath =
+            "Assets/_Project/Art/Physics/PM_ArcadeVehicle.asset";
         private const string ScenePath = "Assets/_Project/Scenes/Test/PlayerSandbox.unity";
         private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Characters/PrototypePlayer.prefab";
         // Exclusive player skin: Suit_Male is reserved for the player and is
@@ -150,11 +154,11 @@ namespace ObliteratusAI.EditorTools
             Light sun = lightObject.AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = stylized
-                ? new Color(1f, 0.94f, 0.84f)
+                ? new Color(1f, 0.955f, 0.88f)
                 : new Color(0.95f, 0.97f, 1f);
-            sun.intensity = stylized ? 1.25f : 1.6f;
+            sun.intensity = stylized ? 1.34f : 1.6f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = stylized ? 0.82f : 1f;
+            sun.shadowStrength = stylized ? 0.68f : 1f;
             lightObject.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
 
             // Stand-in for the legacy player-following sun rig: a directional
@@ -183,7 +187,7 @@ namespace ObliteratusAI.EditorTools
             probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             probe.resolution = 128;
             probe.hdr = true;
-            probe.intensity = 0.75f;
+            probe.intensity = stylized ? 1.25f : 0.75f;
             probe.boxProjection = true;
             probe.size = new Vector3(340f, 90f, 340f);
             probe.center = new Vector3(0f, 28f, 0f);
@@ -453,22 +457,22 @@ namespace ObliteratusAI.EditorTools
             tonemapping.mode.Override(TonemappingMode.ACES);
 
             Bloom bloom = EnsureOverride<Bloom>(profile);
-            bloom.intensity.Override(0.24f);
-            bloom.threshold.Override(1.15f);
-            bloom.scatter.Override(0.55f);
+            bloom.intensity.Override(0.19f);
+            bloom.threshold.Override(1.22f);
+            bloom.scatter.Override(0.48f);
 
             ColorAdjustments colorAdjustments = EnsureOverride<ColorAdjustments>(profile);
-            colorAdjustments.saturation.Override(10f);
-            colorAdjustments.contrast.Override(4f);
-            colorAdjustments.postExposure.Override(0.12f);
+            colorAdjustments.saturation.Override(16f);
+            colorAdjustments.contrast.Override(-3f);
+            colorAdjustments.postExposure.Override(0.20f);
 
             WhiteBalance whiteBalance = EnsureOverride<WhiteBalance>(profile);
-            whiteBalance.temperature.Override(4f);
-            whiteBalance.tint.Override(-2f);
+            whiteBalance.temperature.Override(3f);
+            whiteBalance.tint.Override(0f);
 
             Vignette vignette = EnsureOverride<Vignette>(profile);
-            vignette.intensity.Override(0.08f);
-            vignette.smoothness.Override(0.32f);
+            vignette.intensity.Override(0.045f);
+            vignette.smoothness.Override(0.28f);
 
             EditorUtility.SetDirty(profile);
 
@@ -586,16 +590,15 @@ namespace ObliteratusAI.EditorTools
             definition.ConfigurePrototype(visualPrefab);
             EditorUtility.SetDirty(definition);
 
+            Vector3 garagePosition = new Vector3(
+                160.4f,
+                GarageFloorSurfaceY + ParkedVehicleClearance,
+                14f);
             GameObject vehicle = new GameObject("PrototypeSedan");
             // Parked inside the home garage, nose facing the west opening.
-            vehicle.transform.position = new Vector3(160.4f, 0.75f, 14f);
+            vehicle.transform.position = garagePosition;
             vehicle.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
             BoxCollider vehicleCollider = vehicle.AddComponent<BoxCollider>();
-            vehicleCollider.center = new Vector3(0f, 0.15f, 0f);
-            // Footprint follows the actual visual (the Kenney sedan is much
-            // shorter than the legacy 4.15 m box, which left an invisible
-            // bumper when parking). The tuned vertical center/height stay
-            // untouched: the controller's ride height depends on them.
             Vector3 vehicleColliderSize = new Vector3(1.95f, 1.25f, 4.15f);
             GameObject measureInstance = visualPrefab != null
                 ? PrefabUtility.InstantiatePrefab(visualPrefab) as GameObject
@@ -612,6 +615,14 @@ namespace ObliteratusAI.EditorTools
                 Object.DestroyImmediate(measureInstance);
             }
             vehicleCollider.size = vehicleColliderSize;
+            // The visual wrapper is grounded at wheel level. Keeping the
+            // chassis collider's bottom on that same plane prevents the
+            // invisible box from holding the visible car above the road.
+            vehicleCollider.center = new Vector3(
+                0f,
+                vehicleColliderSize.y * 0.5f,
+                0f);
+            vehicleCollider.sharedMaterial = GetOrCreateVehiclePhysicsMaterial();
 
             Rigidbody vehicleBody = vehicle.AddComponent<Rigidbody>();
             vehicleBody.mass = definition.Mass;
@@ -625,9 +636,36 @@ namespace ObliteratusAI.EditorTools
             controller.Configure(definition);
             vehicle.AddComponent<VehicleSeat>().Configure(controller);
             vehicle.AddComponent<VehicleGarageReturn>()
-                .Configure(new Vector3(160.4f, 0.75f, 14f), -90f);
-            PrefabUtility.InstantiatePrefab(visualPrefab, vehicle.transform);
+                .Configure(garagePosition, -90f);
+            GameObject vehicleVisual = PrefabUtility.InstantiatePrefab(
+                visualPrefab, vehicle.transform) as GameObject;
+            vehicle.AddComponent<VehicleWheelAnimator>().Configure(
+                controller,
+                vehicleVisual != null ? vehicleVisual.transform : null);
             PrefabUtility.SaveAsPrefabAssetAndConnect(vehicle, vehiclePrefabPath, InteractionMode.AutomatedAction);
+        }
+
+        private static PhysicsMaterial GetOrCreateVehiclePhysicsMaterial()
+        {
+            EditorBuildUtility.EnsureFolder("Assets/_Project/Art/Physics");
+            PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(
+                VehiclePhysicsMaterialPath);
+            if (material == null)
+            {
+                material = new PhysicsMaterial("PM_ArcadeVehicle");
+                AssetDatabase.CreateAsset(material, VehiclePhysicsMaterialPath);
+            }
+
+            // Longitudinal acceleration, braking, and lateral grip are all
+            // explicit controller forces. Surface friction would duplicate
+            // them and can pin a box chassis at low speed.
+            material.dynamicFriction = 0f;
+            material.staticFriction = 0f;
+            material.bounciness = 0f;
+            material.frictionCombine = PhysicsMaterialCombine.Minimum;
+            material.bounceCombine = PhysicsMaterialCombine.Minimum;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static void CreateCityLifeSystems(

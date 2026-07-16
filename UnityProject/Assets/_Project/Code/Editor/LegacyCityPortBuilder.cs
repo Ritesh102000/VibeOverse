@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ObliteratusAI.City;
+using ObliteratusAI.World;
 using UnityEditor;
 using UnityEngine;
 
@@ -100,7 +101,9 @@ namespace ObliteratusAI.EditorTools
                 LegacySurroundBuilder.DefaultSeed,
                 importedCityVisuals?.SurroundTreePrefabs,
                 importedCityVisuals?.SurroundBushPrefabs,
-                importedCityVisuals?.SurroundRockPrefabs);
+                importedCityVisuals?.SurroundRockPrefabs,
+                importedCityVisuals?.SurroundGrassPrefabs,
+                importedCityVisuals?.SurroundAccentPrefabs);
             List<Vector4> blocks = CreateSidewalkBlocks(
                 root.transform, walkSurface, blockSurface);
             CreateRoadPaint(root.transform, paint);
@@ -1234,7 +1237,10 @@ namespace ObliteratusAI.EditorTools
             {
                 // Wind foliage deforms in object space and uses GPU instancing;
                 // static batching would bake away the per-tree transform.
-                if (child.name == "Foliage")
+                Renderer renderer = child.GetComponent<Renderer>();
+                if (child.name == "Foliage"
+                    || UsesWindMaterial(renderer)
+                    || child.GetComponent<GroundCoverRenderer>() != null)
                 {
                     child.gameObject.isStatic = false;
                     continue;
@@ -1259,6 +1265,26 @@ namespace ObliteratusAI.EditorTools
             }
         }
 
+        private static bool UsesWindMaterial(Renderer renderer)
+        {
+            if (renderer == null)
+            {
+                return false;
+            }
+
+            foreach (Material material in renderer.sharedMaterials)
+            {
+                if (material != null
+                    && material.shader != null
+                    && (material.shader.name == "OBLITERATUS AI/Tree Wind Lit"
+                        || material.shader.name == "OBLITERATUS AI/Nature Wind Lit"))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static void ConfigureEnvironmentLighting(bool stylizedPresentation)
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -1267,14 +1293,14 @@ namespace ObliteratusAI.EditorTools
                 // Bright studio-like daylight from the stylized direction:
                 // a warm key light with cooler, lower ambient keeps forms
                 // readable without washing out contact shadows.
-                RenderSettings.ambientSkyColor = new Color(0.60f, 0.73f, 0.91f);
-                RenderSettings.ambientEquatorColor = new Color(0.49f, 0.58f, 0.62f);
-                RenderSettings.ambientGroundColor = new Color(0.31f, 0.37f, 0.32f);
+                RenderSettings.ambientSkyColor = new Color(0.66f, 0.80f, 0.97f);
+                RenderSettings.ambientEquatorColor = new Color(0.58f, 0.68f, 0.70f);
+                RenderSettings.ambientGroundColor = new Color(0.40f, 0.47f, 0.39f);
                 RenderSettings.fog = true;
-                RenderSettings.fogColor = new Color(0.70f, 0.82f, 0.92f);
+                RenderSettings.fogColor = new Color(0.68f, 0.84f, 0.96f);
                 RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogStartDistance = 260f;
-                RenderSettings.fogEndDistance = 680f;
+                RenderSettings.fogStartDistance = 290f;
+                RenderSettings.fogEndDistance = 740f;
             }
             else
             {
@@ -1298,10 +1324,10 @@ namespace ObliteratusAI.EditorTools
             }
             if (stylizedPresentation)
             {
-                sky.SetColor("_SkyTint", new Color(0.36f, 0.68f, 1f));
-                sky.SetColor("_GroundColor", new Color(0.55f, 0.66f, 0.64f));
-                sky.SetFloat("_AtmosphereThickness", 0.82f);
-                sky.SetFloat("_Exposure", 1.14f);
+                sky.SetColor("_SkyTint", new Color(0.31f, 0.70f, 1f));
+                sky.SetColor("_GroundColor", new Color(0.59f, 0.72f, 0.68f));
+                sky.SetFloat("_AtmosphereThickness", 0.78f);
+                sky.SetFloat("_Exposure", 1.20f);
             }
             else
             {

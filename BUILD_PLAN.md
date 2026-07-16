@@ -1,6 +1,6 @@
 # Build Plan
 
-Current milestone: **Dynamic city-life hands-on validation**
+Current milestone: **Dynamic city-life hands-on validation and performance gate**
 
 Progress is tracked with four states: planned, written, editor verified, and play tested. Detailed evidence lives in `DEVELOPMENT_LOG.md`.
 
@@ -45,13 +45,15 @@ Status: **Core interaction play-tested; content interactions planned**
 
 ## Phase 5: Vehicle Prototype
 
-Status: **Editor verified; hands-on driving test pending**
+Status: **Editor verified and deterministic physics-tested; hands-on driving feel test pending**
 
 - Add one low-poly car.
 - Add enter and exit.
 - Add simple arcade driving.
 - Add chase camera.
 - Prevent unsafe exit inside walls.
+- Keep the visual wheel plane and chassis contact plane aligned.
+- Make `S` brake before selecting reverse; animate wheel spin and front steering.
 
 ## Phase 6: Art Pass
 
@@ -65,7 +67,8 @@ Status: **First legacy-inspired pass editor verified**
 
 Status: **Fall Guys-inspired stylized direction approved 2026-07-14; stylized
 city sandbox generated and Play Mode smoke-tested (ITHappy Cartoon City Free +
-KayKit city/forest packs + interim Quaternius characters)**
+Quaternius Ultimate Stylized Nature + KayKit support + interim Quaternius
+characters)**
 
 - Use `ART_DIRECTION.md` as the visual benchmark: a saturated rounded toy-city
   with original mascot characters, soft materials, stable interactions, and a
@@ -77,6 +80,9 @@ KayKit city/forest packs + interim Quaternius characters)**
   beside the current Quaternius block.
 - Apply the stylized shader, post-processing, bevel/normal, and palette pass
   globally before deciding which existing assets to replace.
+- Use dimensional landscape layers outside the city: rolling terrain geometry,
+  a composed greenbelt, clustered trees/shrubs/rocks, and culled instanced
+  grass/flowers. Do not rely on a flat green texture as the landscape solution.
 - Run the no-cost comparison with ITHappy Cartoon City Free and KayKit City
   Builder Bits before purchasing a primary city family. Evaluate Synty POLYGON
   City next; add POLYGON Construction or Heist only when their required world
@@ -98,4 +104,7 @@ Status: **Pending**
 - Build macOS player.
 - Measure frame rate, frame pacing, and loading behavior.
 - Profile representative streets, traffic, crowds, and interactions.
+- Profile the 76,000-placement instanced ground-cover pass, 1,650-tree/
+  1,400-shrub/260-rock broad scatter, and authored east-gateway nature before
+  increasing density or draw distance.
 - Optimize measured bottlenecks before adding more simulation complexity.

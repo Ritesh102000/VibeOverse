@@ -1100,3 +1100,118 @@ Status: **Prepared for GitHub release tag `v0.2.0`**
   duplicate source-pack layouts.
 - Kept the unrelated Caterpillar operator PDF outside the release scope and
   did not delete it.
+
+## 2026-07-16 - Dimensional Stylized Outskirts And Nature Intake
+
+Status: **Implemented, regenerated, and automated Play Mode validated**
+
+Asset intake and ownership boundary:
+
+- Verified the user-provided Ultimate Stylized Nature source against the
+  identical copy in Downloads, then curated 42 FBX models and 12 compressed
+  source textures into
+  `Assets/ThirdParty/Quaternius/UltimateStylizedNature` (9.9 MB). Retained
+  coverage is 20 trees, 6 bushes, 5 rocks, 3 grass clumps, and 8 flower/plant
+  accents. Duplicate Blender, OBJ, and glTF model formats plus unused oversized
+  texture maps were omitted.
+- Retained the original CC0 license and added `SOURCE.md` with origin,
+  retrieval date, curation notes, and the upstream license-file title mismatch.
+- Added `StylizedNatureAssetBuilder`, which produces normalized project-owned
+  wrappers and URP materials under `_Project`. Material slots are resolved
+  deterministically by source model, so Unity's generic imported `Lit` label
+  cannot collapse bark, leaves, flowers, grass, and rocks into one fallback.
+- Moved the redundant 467 MB root staging folder to the macOS Trash after the
+  curated intake became self-contained. The identical original source remains
+  in Downloads, and `.gitignore` prevents future root staging copies from being
+  committed.
+
+Landscape implementation:
+
+- Reworked `TerrainSampler` so broad land stays above the floor clamp and
+  retains rolling elevation. The city blend was tightened, a low greenbelt
+  berm was added around the foundation, and geometry-scale undulation now
+  supports the biome color, soil, slope-rock, and river-sand layers.
+- Increased each of the 60 generated terrain chunks from 33x33 to 65x65
+  vertices (2 m spacing). Added a 1024 biome color map, repeatable detail map,
+  and `StylizedTerrainLit` shader with soft URP lighting and subtle normal
+  breakup. Ground appearance no longer depends on a single flat color plane.
+- Composed 14 grove zones around city approaches and outer biomes. Seed
+  `20260702` now generates 1,120 trees, 860 shrubs, and 210 rocks with slope,
+  river, water, city, spacing, and world-edge exclusions.
+- Added `GroundCoverRenderer`: deterministic grass/flower/plant placement
+  rendered in distance- and frustum-culled GPU-instanced cells. The generated
+  scene prepares 56,000 placements in 2,698 spatial draw batches with a 215 m
+  maximum draw distance; no grass GameObjects are added to the hierarchy.
+- Added `NatureWindLit` for restrained trunk-relative foliage sway and leaf
+  flutter. The static-scene pass explicitly excludes both nature wind shader
+  families so batching does not freeze or distort vegetation.
+
+Verification:
+
+- [x] Unity 6 imported and compiled all runtime, editor, and shader changes
+  without C# or shader errors.
+- [x] `StylizedCitySandbox.unity` rebuilt with exactly 1,120 named tree, 860
+  bush, 210 rock, and one configured ground-cover object. Terrain chunk assets
+  report 4,225 vertices each, and the obsolete fallback nature material has
+  zero references and was removed.
+- [x] Added the domain-reload-safe
+  `OBLITERATUS AI/Validation/Run Stylized City Smoke Test`. It passed with one
+  player, 24 traffic vehicles, 28 pedestrians, 56,000 ground-cover placements,
+  supported surround shaders/materials, and 70.9 m measured terrain relief.
+  The isolated runtime error scan was empty.
+- [x] No screenshot or automated visual capture was performed, following the
+  user's instruction. Final visual density and color judgment remains a manual
+  Game-view check.
+- [ ] Phase 7 must profile the denser foliage pass on the target Mac before
+  draw distance or vegetation counts are increased again.
+
+## 2026-07-16 - Grounding And Player Vehicle Feel Correction
+
+Status: **Implemented, regenerated, and deterministic smoke suite passed**
+
+Terrain and nature grounding:
+
+- Added rendered-surface sampling to `TerrainSampler`. `SurfaceHeightAt`
+  reproduces the generated terrain's two-metre vertex grid and interpolation;
+  `SurfaceNormalAt` supplies the local slope.
+- Routed trees, bushes, rocks, authored east-gateway cover, and GPU-instanced
+  grass/accents through the same surface contract. Vegetation now uses a small
+  asset-specific sink and restrained slope alignment instead of a global offset.
+- Expanded the broad scatter to 1,650 trees, 1,400 bushes, and 260 rocks. The
+  authored east gateway adds 30 trees, 180 bushes, 36 rocks, and 1,200 near-field
+  cover clumps; the culled instanced pass prepares 76,000 placements.
+
+Player vehicle correction:
+
+- Found the visible float at the chassis contract: the old box collider reached
+  `0.475 m` below the wheel plane. The generated chassis now starts at the wheel
+  contact plane, the garage slot is `y=0.052`, and the 30-second garage-return
+  destination uses the same position.
+- Added `PM_ArcadeVehicle`, a zero-friction project physics material. The arcade
+  controller is now the single owner of drive force, braking, lateral grip,
+  rolling resistance, drag, and downforce instead of competing with default box
+  friction.
+- Reworked `ArcadeVehicleController`: `W` accelerates; `S` first brakes and then
+  transitions into reverse below `0.35 m/s`; reverse speed, steering response,
+  high-speed steering authority, handbrake, grip, and center of mass are tuned.
+- Added `VehicleWheelAnimator`. It derives spin from Rigidbody forward speed,
+  steers the front pivots, and applies restrained body pitch/roll for acceleration
+  and cornering while collision remains on the stable arcade chassis.
+
+Validation:
+
+- Added `StylizedCityStaticValidator` for required systems, configured traffic
+  and pedestrian populations, vegetation hierarchy/counts, exact terrain-root
+  grounding, instanced cover, terrain relief, and player-car contact geometry.
+- Added `PlayerVehiclePhysicsValidator`, which runs production controller code
+  against real scripted Unity physics in a temporary editor scene, then restores
+  the original scene setup. This replaced the unreliable automated Play Mode
+  transition, which repeatedly stalled after two frames in the large city scene.
+- The combined `OBLITERATUS AI/Validation/Run Stylized City Smoke Test` passed:
+  24 configured traffic cars, 28 pedestrians, 1,650 trees, 1,400 bushes,
+  260 rocks, 1,200 near-field cover objects, 76,000 instanced placements,
+  `70.9 m` terrain relief, and `0.000 m` maximum near-field grounding error.
+- Vehicle physics passed with `0.000 m` chassis contact offset, `10.5 m/s`
+  forward speed, `-7.3 m/s` reverse speed, four spinning wheels, and front-wheel
+  steering. Unity completed the final C# build without compiler errors.
+- Verification was code- and log-based; no screenshots or image tests were run.

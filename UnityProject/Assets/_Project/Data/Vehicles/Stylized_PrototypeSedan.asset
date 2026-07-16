@@ -15,10 +15,10 @@ MonoBehaviour:
   vehicleId: prototype-sedan
   displayName: Prototype Sedan
   visualPrefab: {fileID: 9100788905602880886, guid: 41d853235961047a7b812302e54a71a3, type: 3}
-  mass: 1200
-  acceleration: 18
-  reverseAcceleration: 10
-  maximumSpeed: 16
-  steeringSpeed: 85
-  braking: 28
-  lateralGrip: 7
+  mass: 1150
+  acceleration: 11.5
+  reverseAcceleration: 8
+  maximumSpeed: 22
+  steeringSpeed: 76
+  braking: 20
+  lateralGrip: 10

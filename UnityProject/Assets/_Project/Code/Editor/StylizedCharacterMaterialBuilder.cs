@@ -81,8 +81,8 @@ namespace ObliteratusAI.EditorTools
 
             material.SetTexture("_BaseMap", baseMap);
             material.SetColor("_BaseColor", baseColor);
-            material.SetFloat("_Smoothness", 0.08f);
-            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", isGlass ? 0.88f : 0.58f);
+            material.SetFloat("_Metallic", isGlass ? 0.75f : 0.3f);
             material.SetFloat("_Cull", 0f);
             material.doubleSidedGI = true;
             material.enableInstancing = true;

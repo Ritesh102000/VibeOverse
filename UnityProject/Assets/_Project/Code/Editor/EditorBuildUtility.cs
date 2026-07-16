@@ -32,8 +32,8 @@ namespace ObliteratusAI.EditorTools
         public static Material GetOrCreateMaterial(
             string name,
             Color color,
-            float smoothness = 0.12f,
-            float metallic = 0f)
+            float smoothness = 0.6f,
+            float metallic = 0.3f)
         {
             EnsureFolder(MaterialFolder);
             string path = $"{MaterialFolder}/{name}.mat";

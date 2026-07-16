@@ -442,7 +442,9 @@ namespace ObliteratusAI.EditorTools
 
         private static Material Material(string name, Color color, float smoothness)
         {
-            return EditorBuildUtility.GetOrCreateMaterial(name, color, smoothness);
+            float metallic = name.Contains("Accent") ? 0.45f : 0.15f;
+            float adjustedSmoothness = name.Contains("Accent") ? 0.7f : smoothness;
+            return EditorBuildUtility.GetOrCreateMaterial(name, color, adjustedSmoothness, metallic);
         }
     }
 }

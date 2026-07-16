@@ -14,17 +14,20 @@ namespace ObliteratusAI.EditorTools
         internal const string CartoonCityRoot = "Assets/ThirdParty/ITHappy/CartoonCityFree";
         internal const string CityBitsRoot = "Assets/ThirdParty/KayLousberg/CityBuilderBits";
         internal const string ForestRoot = "Assets/ThirdParty/KayLousberg/ForestNaturePack";
+        internal const string StylizedNatureRoot =
+            "Assets/ThirdParty/Quaternius/UltimateStylizedNature";
 
         public override uint GetVersion()
         {
-            return 1;
+            return 2;
         }
 
         private static bool IsStylizedPack(string path)
         {
             return path.StartsWith(CartoonCityRoot, StringComparison.Ordinal)
                 || path.StartsWith(CityBitsRoot, StringComparison.Ordinal)
-                || path.StartsWith(ForestRoot, StringComparison.Ordinal);
+                || path.StartsWith(ForestRoot, StringComparison.Ordinal)
+                || path.StartsWith(StylizedNatureRoot, StringComparison.Ordinal);
         }
 
         private void OnPreprocessModel()
@@ -55,13 +58,23 @@ namespace ObliteratusAI.EditorTools
             }
 
             TextureImporter importer = (TextureImporter)assetImporter;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = assetPath.StartsWith(
+                StylizedNatureRoot, StringComparison.Ordinal)
+                    ? 1024
+                    : 2048;
             importer.mipmapEnabled = true;
             importer.isReadable = false;
             importer.textureCompression = TextureImporterCompression.Compressed;
             importer.compressionQuality = 70;
+            importer.wrapMode = UnityEngine.TextureWrapMode.Repeat;
 
             string fileName = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            if (assetPath.StartsWith(StylizedNatureRoot, StringComparison.Ordinal)
+                && (fileName.IndexOf("Leaves", StringComparison.OrdinalIgnoreCase) >= 0
+                    || fileName.IndexOf("Flowers", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                importer.alphaIsTransparency = true;
+            }
             if (fileName.EndsWith("_Normal", StringComparison.OrdinalIgnoreCase))
             {
                 importer.textureType = TextureImporterType.NormalMap;

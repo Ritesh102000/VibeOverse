@@ -1,7 +1,8 @@
 # Art Direction
 
 Status: **Fall Guys-inspired stylized direction approved 2026-07-14;
-initial city-wide vertical-slice pass implemented 2026-07-15**
+city-wide pass implemented 2026-07-15; dimensional outskirts pass implemented
+2026-07-16**
 
 This direction replaces the earlier AA-realistic target approved 2026-07-13.
 The nine images under `References/VisualTarget` remain useful for city
@@ -70,6 +71,24 @@ and color rather than polygon counts:
 - stylized water (toon depth color, foam edges) at the coastal boundary
 - rounded bevels and weighted normals on hero assets; low-poly geometry stays
   acceptable when silhouettes and shading carry it
+
+## Landscape Direction
+
+The city must not sit inside an empty, uniformly colored plane. Landscape
+quality comes from several coordinated depth layers:
+
+- rolling terrain geometry and low landscaped berms near the city edge
+- a readable greenbelt made from grouped groves with open sightline gaps
+- trees, shrubs, rocks, grass clumps, flowers, and plants at distinct scales
+- biome color variation, exposed-soil patches, slope rock, and river sand
+- small shader-normal breakup under the mesh cover, not noisy photoreal detail
+- restrained wind on foliage only; trunks, rocks, buildings, and props stay
+  planted
+
+Current primary outskirts source: the CC0 Quaternius Ultimate Stylized Nature
+pack, curated behind project-owned URP materials and normalized prefab wrappers.
+KayKit Forest Nature remains a fallback/support source. Preserve roads,
+interactions, and world logic when either visual family is replaced.
 
 ## Project Metaphor
 

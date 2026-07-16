@@ -42,6 +42,7 @@ namespace ObliteratusAI.Pedestrians
         private int _senseOffset;
 
         public int ActiveCount => _agents.Length;
+        public int ConfiguredCount => Mathf.Max(0, count);
 
         /// <summary>Editor-time wiring used by the sandbox builder.</summary>
         public void Configure(

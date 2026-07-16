@@ -69,6 +69,8 @@ namespace ObliteratusAI.City
         [SerializeField] private GameObject[] surroundTreePrefabs = Array.Empty<GameObject>();
         [SerializeField] private GameObject[] surroundBushPrefabs = Array.Empty<GameObject>();
         [SerializeField] private GameObject[] surroundRockPrefabs = Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] surroundGrassPrefabs = Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] surroundAccentPrefabs = Array.Empty<GameObject>();
 
         public string SourceName => sourceName;
         public int BuildingVariantCount => buildingVariants?.Length ?? 0;
@@ -84,6 +86,8 @@ namespace ObliteratusAI.City
         public GameObject[] SurroundTreePrefabs => surroundTreePrefabs;
         public GameObject[] SurroundBushPrefabs => surroundBushPrefabs;
         public GameObject[] SurroundRockPrefabs => surroundRockPrefabs;
+        public GameObject[] SurroundGrassPrefabs => surroundGrassPrefabs;
+        public GameObject[] SurroundAccentPrefabs => surroundAccentPrefabs;
 
         public bool TryGetClosestBuilding(float requestedHeight, int variation, out GameObject prefab)
         {
@@ -224,9 +228,22 @@ namespace ObliteratusAI.City
             GameObject[] bushes,
             GameObject[] rocks)
         {
+            ConfigureSurroundNature(
+                trees, bushes, rocks, Array.Empty<GameObject>(), Array.Empty<GameObject>());
+        }
+
+        public void ConfigureSurroundNature(
+            GameObject[] trees,
+            GameObject[] bushes,
+            GameObject[] rocks,
+            GameObject[] grass,
+            GameObject[] accents)
+        {
             surroundTreePrefabs = trees ?? Array.Empty<GameObject>();
             surroundBushPrefabs = bushes ?? Array.Empty<GameObject>();
             surroundRockPrefabs = rocks ?? Array.Empty<GameObject>();
+            surroundGrassPrefabs = grass ?? Array.Empty<GameObject>();
+            surroundAccentPrefabs = accents ?? Array.Empty<GameObject>();
         }
     }
 }

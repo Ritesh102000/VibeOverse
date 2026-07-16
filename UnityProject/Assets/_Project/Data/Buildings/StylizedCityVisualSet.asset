@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dee15e0d060d84c4d94f570263131437, type: 3}
   m_Name: StylizedCityVisualSet
   m_EditorClassIdentifier: 
-  sourceName: ITHappy Cartoon City Free + KayKit City Builder Bits/Forest Nature
+  sourceName: ITHappy Cartoon City Free + KayKit City + Quaternius Stylized Nature
     (CC0)
   buildingVariants:
   - id: EcoGrid
@@ -105,29 +105,49 @@ MonoBehaviour:
   - {fileID: 9028631712614777840, guid: 2c95a881778204ab5a8509612d81e0ba, type: 3}
   - {fileID: 6873883857538878970, guid: f68a8db554a4c4a61a569cce45269c49, type: 3}
   surroundTreePrefabs:
-  - {fileID: 1823778335403786947, guid: e5d280991940e43d5a0c6e25fd142abb, type: 3}
-  - {fileID: 8367235075066831444, guid: f5c15a39396354fc8ad6813e41f4464c, type: 3}
-  - {fileID: 5094241929623098516, guid: 191be7707b7684e439568a4d98076c26, type: 3}
-  - {fileID: 8842610060403577356, guid: 3c9fe6289a81e4a6e9bfd39239b8e1db, type: 3}
-  - {fileID: 7998471627055009153, guid: 1552119d049424d18b3a3a08b7965515, type: 3}
-  - {fileID: 5147651959578672634, guid: f4ec5ddc5a59e4c5190d3c79d65a471b, type: 3}
-  - {fileID: 150208660497977974, guid: 87fb769fd8b9f496d97408c2eca621ad, type: 3}
-  - {fileID: 4071190366093029915, guid: 6698856288871463aa8147de2d3c3942, type: 3}
-  - {fileID: 1585435670458489134, guid: 1369c0e9a771a4e7c8a3fec6f248dbd9, type: 3}
-  - {fileID: 9028631712614777840, guid: 2c95a881778204ab5a8509612d81e0ba, type: 3}
-  - {fileID: 8934836110730766399, guid: e0182cd9c260243a898312b4eb885c5b, type: 3}
-  - {fileID: 8561265986404196406, guid: 63923773db0324b94ab372db35ef133e, type: 3}
+  - {fileID: 7327306268832141535, guid: 561ecbaf96a7f4364bd944d60f7599ad, type: 3}
+  - {fileID: 9143655447459479218, guid: 0a5bab9c227b640c999b8ae48ddee0e1, type: 3}
+  - {fileID: 5374096083619115936, guid: 53b8cebd1c91b45e78e26d52093296f0, type: 3}
+  - {fileID: 1698537267865508207, guid: 0ea80c01df9d843159b1db5e0b3485c0, type: 3}
+  - {fileID: 2095569526294966549, guid: 7eb8b083f0b5d4d77a23a8dc9d88dfb1, type: 3}
+  - {fileID: 5183993390231812524, guid: 89d19a635e47d4d8883ebf7c2972d4a4, type: 3}
+  - {fileID: 2894171543244545318, guid: 4a1aad190afa04a768f3fe2ee4e3d41d, type: 3}
+  - {fileID: 4338327503177662351, guid: 3bfced55e78064df29b355cf53316c0a, type: 3}
+  - {fileID: 7460916244297237366, guid: 8d765384f54c34109948e98ee17bf04c, type: 3}
+  - {fileID: 7304360795175417253, guid: 3c6b89721fa3949ee932b12d6d5fcb8d, type: 3}
+  - {fileID: 9066472020211102340, guid: 4c5cee8cfb016480f8cb0e56126b9016, type: 3}
+  - {fileID: 1752415836214357808, guid: e85d1f06d8f504b47b90b879c1b32802, type: 3}
+  - {fileID: 1344082286872660710, guid: 9805b0ead4c6241b8bf24a654c6a0f45, type: 3}
+  - {fileID: 7398829685654942868, guid: ea6871d745814471695911c4d797db28, type: 3}
+  - {fileID: 2837529943818218454, guid: 6375b4465fae843878bb99a5e8e7bac9, type: 3}
+  - {fileID: 900027278771174323, guid: 7b80dac5381ba450094f93e67b01cbab, type: 3}
+  - {fileID: 5500811504069526806, guid: ea06d12ed10e34ea58534d467e854816, type: 3}
+  - {fileID: 1814967697156341576, guid: c1dce54abd13445ecac4b7d720a74b9c, type: 3}
+  - {fileID: 1162567289483016579, guid: e726d1019f97a4fdca256762fb301381, type: 3}
+  - {fileID: 4825669102650315990, guid: 14f95946be1194fb0bb9c16a29f8aeb6, type: 3}
   surroundBushPrefabs:
-  - {fileID: 3366963990938948654, guid: 85271f1362990469a8091919f1d8e562, type: 3}
-  - {fileID: 8993402291191974055, guid: b5db29c84e9e6456895a725065ffa942, type: 3}
-  - {fileID: 6729806957588584493, guid: 7b9afd2d3b30042f4864c31c5210c479, type: 3}
-  - {fileID: 5827532961027976658, guid: f7dc3385c5a0b4d358a6ebbd87fcb82d, type: 3}
-  - {fileID: 2328534837177910295, guid: 8134e7a5dd99a4bebafbd88b705250d6, type: 3}
-  - {fileID: 4920251671370777423, guid: 8c143341c2a9d4c01b9f5125ee079236, type: 3}
+  - {fileID: 3408936651691745997, guid: 92287ded342364d7ca96650e677b7185, type: 3}
+  - {fileID: 7028199212187655778, guid: 0403e46d86ea34c6cbdaec9f69f8c971, type: 3}
+  - {fileID: 2250129817236011373, guid: bb3c7034cb9a647278492f1dc638a618, type: 3}
+  - {fileID: 7646826073770857639, guid: cbc7e321fbae1440694aee42a987db96, type: 3}
+  - {fileID: 3500996729353333356, guid: f8378ee0b3cee483b85200ec0a54d38c, type: 3}
+  - {fileID: 8332034590458388934, guid: d7b6246113ada40d28205d9544ec0bb1, type: 3}
   surroundRockPrefabs:
-  - {fileID: 2899851349188211002, guid: 50f2ba103e7b6458c94a0265fd5b4f38, type: 3}
-  - {fileID: 8807476690585635775, guid: e4791b047c3c84163b279e8ee9d8c252, type: 3}
-  - {fileID: 344835571207885661, guid: f0076bc6e65ee4bd3975f3cc702e2584, type: 3}
-  - {fileID: 6480863752461802570, guid: 5f84a3341b3f54e9b9169c96b2253fdb, type: 3}
-  - {fileID: 5186301796231723927, guid: 46e9d0b9d32f34fcbbe6f4d7027fbb0e, type: 3}
-  - {fileID: 2016555315284274030, guid: 338c798cf11ed4aa4970a6f3d1168688, type: 3}
+  - {fileID: 8964660663528093098, guid: 5bc1d5899ace44ba594860fea91ebae6, type: 3}
+  - {fileID: 1799899821937607086, guid: 21d76790ff41748419fb1b896c152786, type: 3}
+  - {fileID: 8553744882047559128, guid: 92c229a4b12ae4a2eb76887f0a45db61, type: 3}
+  - {fileID: 3993940568369790783, guid: 2241bfefa0ada438d95f1180c5e9f53f, type: 3}
+  - {fileID: 4066648155894080642, guid: 193601e1504af4a5cb2296e118367c1b, type: 3}
+  surroundGrassPrefabs:
+  - {fileID: 1405302048514630456, guid: 956b29a4ca688486eaaaf4cb8846cae5, type: 3}
+  - {fileID: 2631479548073969980, guid: 97b463b30129847119a187be93624093, type: 3}
+  - {fileID: 4145903855249511574, guid: 0d6b3c18f1bcc430786187d5802d32a5, type: 3}
+  surroundAccentPrefabs:
+  - {fileID: 5487577188529529839, guid: 44fd0e773b5a44ccdb6596d180749646, type: 3}
+  - {fileID: 181060678847619567, guid: cc923cd676370488487019dd9b8a37e1, type: 3}
+  - {fileID: 298989444410822945, guid: 4cb084de248fe4186b7d18303ddff9b8, type: 3}
+  - {fileID: 9102608839541046361, guid: aad6b5a341aee41a0addceeb13bfa6e6, type: 3}
+  - {fileID: 2984125281436459875, guid: e8f5d95b9cddb45d99bf87c14c163da7, type: 3}
+  - {fileID: 4367728486534408080, guid: 013bf2c20db1e46aeb6a26f30561da8a, type: 3}
+  - {fileID: 5593456732289683118, guid: 308cc4d5802a346548034b98eddee3cf, type: 3}
+  - {fileID: 8582042661582269141, guid: 80b5100b5de7a4d3591b795b5558fc66, type: 3}

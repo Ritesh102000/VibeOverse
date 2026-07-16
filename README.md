@@ -15,6 +15,14 @@ Current prototype version: **0.2.0** (stylized city vertical slice).
 
 Create a compact city district where a few players can walk around, see each other, enter a simple vehicle, and interact with world objects.
 
+## Current Vehicle Controls
+
+- `E`: enter or exit the player car when the interaction prompt is visible
+- `W` / Up Arrow: accelerate forward
+- `S` / Down Arrow: brake, then transition into reverse once nearly stopped
+- `A` / `D` or Left / Right Arrow: steer
+- `Space`: handbrake
+
 ## Style Target
 
 The approved direction is recorded in `ART_DIRECTION.md`: a saturated,
@@ -54,6 +62,7 @@ Before major design, code, asset, or architecture decisions, read `GUARDRAIL.md`
 ## Project Records
 
 - `DEVELOPMENT_LOG.md` records completed work, controls, verification state, and known limitations.
+- `BUGS.md` records reproduced defects, root causes, attempted fixes, and resolutions.
 - `BUILD_PLAN.md` defines milestone order and current progress.
 - `TECHNICAL_DECISIONS.md` records agreed technology choices.
 - `ART_DIRECTION.md` defines the approved visual target and reference set.
@@ -68,3 +77,11 @@ The central-downtown visual test uses the free CC0 Standard edition of
 The exact intake, optimization, placement constraints, and verification state
 are recorded in `DEVELOPMENT_LOG.md` and beside the imported files in
 `Assets/ThirdParty/Quaternius/DowntownCityMegaKitStandard/SOURCE.md`.
+
+The stylized sandbox uses ITHappy Cartoon City Free and KayKit city assets for
+the downtown family. Its outskirts use a curated 9.9 MB intake of the CC0
+[Quaternius Ultimate Stylized Nature pack](https://quaternius.com/packs/ultimatestylizednature.html):
+20 tree variants, 6 bushes, 5 rocks, 3 grass clumps, and 8 flower/plant accents.
+Raw sources stay under `Assets/ThirdParty`; project code references only the
+normalized wrappers, URP materials, and `CityVisualSet` catalog under
+`Assets/_Project`.

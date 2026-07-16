@@ -40,6 +40,7 @@ namespace ObliteratusAI.Traffic
         private int _senseOffset;
 
         public int ActiveCount => _vehicles.Length;
+        public int ConfiguredCount => Mathf.Max(0, routeCount) * Mathf.Max(0, carsPerRoute);
 
         /// <summary>Editor-time wiring used by the sandbox builder.</summary>
         public void Configure(

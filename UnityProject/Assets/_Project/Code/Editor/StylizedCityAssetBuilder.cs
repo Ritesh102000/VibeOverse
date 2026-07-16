@@ -129,6 +129,8 @@ namespace ObliteratusAI.EditorTools
             EditorBuildUtility.EnsureFolder(MaterialFolder);
             EditorBuildUtility.EnsureFolder(PrefabFolder);
             EditorBuildUtility.EnsureFolder("Assets/_Project/Data/Buildings");
+            StylizedNatureAssetBuilder.NatureAssets nature =
+                StylizedNatureAssetBuilder.EnsureAssets();
 
             List<CityVisualSet.BuildingVariant> variants =
                 new List<CityVisualSet.BuildingVariant>(BuildingSpecs.Length);
@@ -173,7 +175,7 @@ namespace ObliteratusAI.EditorTools
             }
 
             catalog.Configure(
-                "ITHappy Cartoon City Free + KayKit City Builder Bits/Forest Nature (CC0)",
+                "ITHappy Cartoon City Free + KayKit City + Quaternius Stylized Nature (CC0)",
                 variants.ToArray(),
                 rotateVariants: true);
             // No kit bollard/planter/manhole/AC in these packs; the life
@@ -207,9 +209,20 @@ namespace ObliteratusAI.EditorTools
                     normalizedHeight: 1.75f));
             catalog.ConfigureTrees(EnsureTreePrefabs());
             catalog.ConfigureSurroundNature(
-                EnsureNaturePrefabs("StylizedTree", SurroundTreeSources, TreeNormalizedHeight),
-                EnsureNaturePrefabs("StylizedBush", SurroundBushSources, BushNormalizedHeight),
-                EnsureNaturePrefabs("StylizedRock", SurroundRockSources, RockNormalizedHeight));
+                nature.Trees.Length > 0
+                    ? nature.Trees
+                    : EnsureNaturePrefabs(
+                        "StylizedTree", SurroundTreeSources, TreeNormalizedHeight),
+                nature.Bushes.Length > 0
+                    ? nature.Bushes
+                    : EnsureNaturePrefabs(
+                        "StylizedBush", SurroundBushSources, BushNormalizedHeight),
+                nature.Rocks.Length > 0
+                    ? nature.Rocks
+                    : EnsureNaturePrefabs(
+                        "StylizedRock", SurroundRockSources, RockNormalizedHeight),
+                nature.Grass,
+                nature.Accents);
             EditorUtility.SetDirty(catalog);
             return catalog;
         }
@@ -471,8 +484,8 @@ namespace ObliteratusAI.EditorTools
             material.SetColor("_BaseColor", baseColor);
             bool glass = sourceName.IndexOf(
                 "glass", System.StringComparison.OrdinalIgnoreCase) >= 0;
-            material.SetFloat("_Smoothness", glass ? 0.58f : 0.16f);
-            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", glass ? 0.9f : 0.65f);
+            material.SetFloat("_Metallic", glass ? 0.8f : 0.4f);
             material.SetFloat("_Surface", 0f);
             material.SetFloat("_ZWrite", 1f);
             material.renderQueue = -1;

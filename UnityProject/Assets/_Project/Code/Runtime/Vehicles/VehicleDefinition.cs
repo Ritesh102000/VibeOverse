@@ -8,13 +8,13 @@ namespace ObliteratusAI.Vehicles
         [SerializeField] private string vehicleId = "prototype-sedan";
         [SerializeField] private string displayName = "Prototype Sedan";
         [SerializeField] private GameObject visualPrefab;
-        [SerializeField] private float mass = 1200f;
-        [SerializeField] private float acceleration = 18f;
-        [SerializeField] private float reverseAcceleration = 10f;
-        [SerializeField] private float maximumSpeed = 16f;
-        [SerializeField] private float steeringSpeed = 85f;
-        [SerializeField] private float braking = 28f;
-        [SerializeField] private float lateralGrip = 7f;
+        [SerializeField] private float mass = 1150f;
+        [SerializeField] private float acceleration = 11.5f;
+        [SerializeField] private float reverseAcceleration = 8f;
+        [SerializeField] private float maximumSpeed = 22f;
+        [SerializeField] private float steeringSpeed = 76f;
+        [SerializeField] private float braking = 20f;
+        [SerializeField] private float lateralGrip = 10f;
 
         public string VehicleId => vehicleId;
         public string DisplayName => displayName;
@@ -30,6 +30,13 @@ namespace ObliteratusAI.Vehicles
         public void ConfigurePrototype(GameObject newVisualPrefab)
         {
             visualPrefab = newVisualPrefab;
+            mass = 1150f;
+            acceleration = 11.5f;
+            reverseAcceleration = 8f;
+            maximumSpeed = 22f;
+            steeringSpeed = 76f;
+            braking = 20f;
+            lateralGrip = 10f;
         }
     }
 }
