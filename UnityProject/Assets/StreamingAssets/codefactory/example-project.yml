@@ -1,0 +1,455 @@
+# =============================================================
+# PROJECT FILE   (contract 1 of 3)
+# Written by an extension. Discovered facts and uncertainty only.
+#
+# Contains no appearance and no behaviour. It does not say what
+# anything looks like, and it does not say what the renderer is
+# allowed to do. Those are policy.yml and theme.yml.
+# =============================================================
+
+schema: codefactory/project
+schemaVersion: 0
+# The ontology moves faster than the schema, so it is versioned
+# on its own. A theme written against ontology 1 must still load
+# a file written against ontology 3.
+ontologyVersion: "1.0"
+
+# -------------------------------------------------------------
+# This graph is SPARSE, and says so. Only nodes worth showing are
+# emitted. Boring intermediate folders such as src, lib and app
+# are skipped, which is why displayParent and filesystemParent
+# can differ. Consumers must not assume the tree is complete.
+# -------------------------------------------------------------
+graphCompleteness: sparse
+
+# Ties this graph to .codefactory/identity.yml. Without it nothing
+# proves the two files describe the same workspace.
+workspaceId: w:18fd20
+
+producer:
+  extension: codefactory-node
+  extensionVersion: 0.4.0
+  scannedAt: "2026-07-19T09:14:00Z"
+  commit: 4f2a1c9e
+  owns:
+    - apps/web
+    - apps/api
+    - packages/shared
+  coverage:
+    filesSeen: 812
+    filesClassified: 781
+    filesEmitted: 46
+    # Nothing under here was read at all. Say so rather than
+    # letting the world quietly look smaller than it is.
+    skipped:
+      - path: apps/api/src/generated
+        reason: generated code
+      - path: apps/web/.next
+        reason: build output
+
+# -------------------------------------------------------------
+# UNITS
+# Deliberately NOT a single "deployable" flag. That one word was
+# doing three unrelated jobs and broke on static sites, mobile
+# apps, serverless and independently versioned packages.
+#
+# Whether a unit becomes a city is decided in policy.yml.
+# -------------------------------------------------------------
+units:
+  - id: n:u1a4c7
+    name: web
+    executionKind: process        # process | serverless | static | library | plugin | none
+    deploymentKind: independent   # independent | bundled | embedded | unknown
+    addressability: network       # network | local | hostProvided | none
+    confidence: 0.95
+    evidence:
+      - kind: manifest
+        detail: own Dockerfile and start script
+
+  - id: n:u2b8e1
+    name: api
+    executionKind: process
+    deploymentKind: independent
+    addressability: network
+    confidence: 0.95
+    evidence:
+      - kind: manifest
+        detail: own Dockerfile and start script
+
+  - id: n:u3f0d5
+    name: shared
+    executionKind: library
+    deploymentKind: bundled
+    addressability: none
+    confidence: 0.9
+    evidence:
+      - kind: manifest
+        detail: no start script, imported by web and api
+
+# -------------------------------------------------------------
+# NODES
+#
+# id is opaque and stable. It must survive a rename of the file,
+# the folder, the package or the route. That is the whole point:
+# path based ids move a building every time somebody tidies up,
+# and the spatial memory the product depends on dies with it.
+# For a hand written file, invent an id and never change it.
+#
+# Opacity alone does not buy stability. The extension keeps an
+# identity registry (see example-identity.yml) and matches each
+# rescan against it: semantic fingerprint first, then filesystem
+# identity, then previous path, then similarity, and only then a
+# new id. Deleted ids become tombstones for a while, so a file
+# that vanishes for one commit does not come back as a stranger.
+#
+# roles is a RANKED list, not one value. A file that does auth
+# and outbound http and retry logic is normal. roles[0] is the
+# primary role. Ranking beats a separate capabilities field,
+# which would just duplicate the same vocabulary twice.
+# -------------------------------------------------------------
+nodes:
+
+  # ---------- api ----------
+
+  - id: n:9c31af
+    unit: n:u2b8e1
+    kind: container
+    name: api
+    path: apps/api
+
+  - id: n:4d77b2
+    unit: n:u2b8e1
+    displayParent: n:9c31af
+    filesystemParent: apps/api/src
+    kind: file
+    name: server.ts
+    path: apps/api/src/server.ts
+    line: 1
+    roles:
+      - role: entrypoint
+        confidence: 1.0
+        evidence:
+          - kind: manifest
+            detail: package.json start script points here
+
+  # No "uniform: true" any more. That was a conclusion dressed up
+  # as a fact, and it was being computed over whichever children
+  # happened to be emitted. Report the counts, let policy decide.
+  #
+  # primaryRoleCounts counts each child ONCE, by its roles[0].
+  # A file with three roles is not three files. Secondary roles
+  # never influence collapsing; they surface as badges instead.
+  - id: n:6e02c9
+    unit: n:u2b8e1
+    displayParent: n:9c31af
+    filesystemParent: apps/api/src
+    kind: container
+    name: routes
+    path: apps/api/src/routes
+    summary:
+      directChildCount: 6
+      classifiedChildCount: 6
+      emittedChildCount: 2
+      primaryRoleCounts:
+        inboundEdge: 6
+      confidence: 0.94
+
+  - id: n:1b5e40
+    unit: n:u2b8e1
+    displayParent: n:6e02c9
+    kind: symbol
+    name: GET /api/users
+    path: apps/api/src/routes/users.ts
+    previousPaths:
+      - apps/api/src/routes/user.ts
+    line: 12
+    roles:
+      - role: inboundEdge
+        confidence: 1.0
+        evidence:
+          - kind: registration
+            detail: router.get literal in users.ts
+    boundary: inbound
+    attributes:
+      method: GET
+      route: /api/users
+
+  - id: n:1b5e41
+    unit: n:u2b8e1
+    displayParent: n:6e02c9
+    kind: symbol
+    name: PATCH /api/users/:id
+    path: apps/api/src/routes/users.ts
+    line: 41
+    roles:
+      - role: inboundEdge
+        confidence: 1.0
+    boundary: inbound
+    attributes:
+      method: PATCH
+      route: /api/users/:id
+
+  - id: n:af8302
+    unit: n:u2b8e1
+    displayParent: n:9c31af
+    filesystemParent: apps/api/src
+    kind: container
+    name: models
+    path: apps/api/src/models
+    summary:
+      directChildCount: 14
+      classifiedChildCount: 14
+      emittedChildCount: 0
+      primaryRoleCounts:
+        persistence: 14
+      confidence: 0.97
+
+  # Mixed contents. The counts say so plainly, so policy will not
+  # squash a door, a machine and an outgoing call into one blob.
+  - id: n:c410d8
+    unit: n:u2b8e1
+    displayParent: n:9c31af
+    filesystemParent: apps/api/src
+    kind: container
+    name: billing
+    path: apps/api/src/billing
+    summary:
+      directChildCount: 3
+      classifiedChildCount: 3
+      emittedChildCount: 2
+      primaryRoleCounts:
+        inboundEdge: 1
+        logic: 1
+        outboundEdge: 1
+      confidence: 0.9
+
+  - id: n:70bb15
+    unit: n:u2b8e1
+    displayParent: n:c410d8
+    kind: symbol
+    name: POST /api/billing/webhook
+    path: apps/api/src/billing/webhook.ts
+    line: 8
+    roles:
+      - role: inboundEdge
+        confidence: 1.0
+    boundary: inbound
+    attributes:
+      method: POST
+      route: /api/billing/webhook
+
+  # Several roles at once, ranked. This file talks to Stripe,
+  # holds retry logic and checks a signature.
+  - id: n:32ff9c
+    unit: n:u2b8e1
+    displayParent: n:c410d8
+    kind: file
+    name: stripe.ts
+    path: apps/api/src/billing/stripe.ts
+    roles:
+      - role: outboundEdge
+        confidence: 0.95
+        evidence:
+          - kind: import
+            detail: imports the stripe sdk
+      - role: security
+        confidence: 0.7
+        evidence:
+          - kind: call
+            detail: verifies a webhook signature
+      - role: logic
+        confidence: 0.5
+    boundary: outbound
+    attributes:
+      host: api.stripe.com
+      protocol: https
+
+  # unknown means NOT ENOUGH EVIDENCE. It does not mean "this
+  # theme has no shape for it" — that is the theme's fallback,
+  # and conflating the two hides real gaps behind pretty defaults.
+  - id: n:dd6104
+    unit: n:u2b8e1
+    displayParent: n:9c31af
+    filesystemParent: apps/api/src/utils
+    kind: file
+    name: helpers.ts
+    path: apps/api/src/utils/helpers.ts
+    roles:
+      - role: unknown
+        confidence: 0.2
+
+  # ---------- web ----------
+
+  - id: n:5a0e77
+    unit: n:u1a4c7
+    kind: container
+    name: web
+    path: apps/web
+
+  - id: n:8811fe
+    unit: n:u1a4c7
+    displayParent: n:5a0e77
+    filesystemParent: apps/web/app/dashboard
+    kind: file
+    name: dashboard
+    path: apps/web/app/dashboard/page.tsx
+    roles:
+      - role: presentation
+        confidence: 1.0
+        evidence:
+          - kind: convention
+            detail: app router page file
+
+  - id: n:23c9b0
+    unit: n:u1a4c7
+    displayParent: n:5a0e77
+    filesystemParent: apps/web/app/lib
+    kind: file
+    name: api-client.ts
+    path: apps/web/app/lib/api-client.ts
+    roles:
+      - role: outboundEdge
+        confidence: 0.9
+    boundary: outbound
+
+  # ---------- shared ----------
+
+  # metrics are computed by the extension over the FULL scan, not
+  # over the sparse emitted graph. Counting fan in from emitted
+  # edges alone would make heavily used modules look unimportant,
+  # since most of their callers were never emitted. scope names
+  # what was counted so nobody mistakes one for the other.
+  - id: n:e7f221
+    unit: n:u3f0d5
+    kind: container
+    name: shared
+    path: packages/shared
+    summary:
+      directChildCount: 9
+      classifiedChildCount: 9
+      emittedChildCount: 0
+      primaryRoleCounts:
+        logic: 9
+      confidence: 0.92
+    metrics:
+      fanIn:
+        value: 27
+        scope: classifiedGraph
+        coverage: 0.96
+
+resources:
+  - id: n:r00a41
+    kind: datastore
+    engine: postgres
+    name: primary database
+    discoveredFrom: env DATABASE_URL
+    valueRedacted: true
+
+# kind is a closed vocabulary the theme maps. subtype is open and
+# may grow freely without any theme having to know about it.
+externals:
+  - id: n:x0091c
+    kind: external
+    subtype: httpHost
+    name: api.stripe.com
+
+# -------------------------------------------------------------
+# EDGES
+#
+# Edges carry their own ids, because two different call sites can
+# hit the same endpoint and they are two different facts.
+#
+# resolution is the important addition. An exact string match is
+# NOT proof that the call lands where you think: proxies, route
+# rewrites, gateway path stripping and per environment base urls
+# all break it. pathRewritesChecked records whether anyone
+# actually read that config. Almost every extension will say
+# false, and false is the honest answer.
+#
+# Note there is no travelSafety field here. Whether travel is
+# allowed is a decision, and decisions live in policy.yml.
+# -------------------------------------------------------------
+edges:
+
+  - id: e:0f11a2
+    from: n:1b5e40
+    to: n:af8302
+    type: reads
+    truth: proven
+    confidence: 1.0
+
+  - id: e:0f11a3
+    from: n:af8302
+    to: n:r00a41
+    type: connects
+    truth: derived
+    confidence: 0.9
+
+  # Crosses between two units and lands inside the world.
+  # Everything about the match is good EXCEPT that nobody checked
+  # the rewrite config, so this is still not automatically safe.
+  - id: e:44c802
+    from: n:23c9b0
+    to: n:1b5e40
+    type: calls
+    truth: derived
+    confidence: 0.85
+    crossUnit: true
+    resolution:
+      status: unique
+      destinationOwned: true
+      pathRewritesChecked: false
+    evidence:
+      - kind: stringMatch
+        detail: literal fetch path /api/users matched route /api/users
+
+  # Ambiguous. "to" is the current best guess so every edge always
+  # has two endpoints, but the real answer is candidateTargets.
+  # There is deliberately no separate count field: the list IS the
+  # count, and two numbers that can disagree is one number too many.
+  - id: e:44c803
+    from: n:23c9b0
+    to: n:1b5e41
+    type: calls
+    truth: inferred
+    confidence: 0.45
+    crossUnit: true
+    resolution:
+      status: ambiguous
+      destinationOwned: true
+      pathRewritesChecked: false
+      candidateTargets:
+        - target: n:1b5e41
+          confidence: 0.45
+        - target: n:1b5e40
+          confidence: 0.31
+        - target: n:70bb15
+          confidence: 0.24
+    evidence:
+      - kind: stringMatch
+        detail: url built from a template, pattern guessed
+
+  - id: e:9a7710
+    from: n:32ff9c
+    to: n:x0091c
+    type: calls
+    truth: derived
+    confidence: 0.95
+    resolution:
+      status: unique
+      destinationOwned: false
+      pathRewritesChecked: false
+
+  - id: e:1c0043
+    from: n:9c31af
+    to: n:e7f221
+    type: imports
+    truth: proven
+    confidence: 1.0
+
+  - id: e:1c0044
+    from: n:5a0e77
+    to: n:e7f221
+    type: imports
+    truth: proven
+    confidence: 1.0

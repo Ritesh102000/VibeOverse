@@ -238,35 +238,66 @@ namespace ObliteratusAI.EditorTools
             EditorBuildUtility.EnsureFolder(VehiclePrefabFolder);
             EditorBuildUtility.EnsureFolder(VehicleDataFolder);
 
-            GameObject carA = BuildVehicleVisual(
-                $"{CartoonCityModels}/Car_06.fbx", "Stylized_TrafficCarAVisual", 4.3f, 2.04f);
-            GameObject carB = BuildVehicleVisual(
-                $"{CityBitsModels}/car_taxi.fbx", "Stylized_TrafficCarBVisual", 4.3f, 2.04f);
-            GameObject van = BuildVehicleVisual(
-                $"{CartoonCityModels}/Van.fbx", "Stylized_TrafficVanVisual", 6.5f, 2.3f);
-            GameObject pod = BuildVehicleVisual(
-                $"{CartoonCityModels}/Futuristic_Car_1.fbx", "Stylized_ShuttlePodVisual", 4.6f, 2.04f);
+            // NPC traffic fleet from the NextLevelModels pack (one GLB of
+            // many cars; see its SOURCE.md for the CC-BY attribution).
+            // Real paint textures, so no definition is tintable.
+            GameObject carA = BuildPackVehicleVisual(
+                "Audi_2022", "Stylized_TrafficCarAVisual");
+            GameObject carB = BuildPackVehicleVisual(
+                "Fortuner_2023", "Stylized_TrafficCarBVisual");
+            GameObject police = BuildPackVehicleVisual(
+                "Police_Car_1_1", "Stylized_TrafficPoliceVisual");
+            GameObject sport = BuildPackVehicleVisual(
+                "Mustang_Gt", "Stylized_TrafficSportVisual");
 
             TrafficAssetBuilder.Result result;
             result.Car2 = TrafficAssetBuilder.EnsureDefinitionAsset(
                 $"{VehicleDataFolder}/Stylized_Traffic_CarA.asset",
-                carA, 4.3f, 1.02f, 0.95f, 8.5f, 13.5f, true);
+                carA, 4.8f, 1.02f, 0.95f, 8.5f, 13.5f, false);
             result.Car9 = TrafficAssetBuilder.EnsureDefinitionAsset(
                 $"{VehicleDataFolder}/Stylized_Traffic_CarB.asset",
-                carB, 4.3f, 1.02f, 0.95f, 8.5f, 13.5f, true);
+                carB, 4.9f, 1.02f, 0.95f, 8.5f, 13.5f, false);
             result.Truck = TrafficAssetBuilder.EnsureDefinitionAsset(
-                $"{VehicleDataFolder}/Stylized_Traffic_Van.asset",
-                van, 6.5f, 1.25f, 1.45f, 6.5f, 9f, false);
+                $"{VehicleDataFolder}/Stylized_Traffic_Police.asset",
+                police, 5.1f, 1.05f, 0.95f, 7.5f, 12f, false);
             result.Pod = TrafficAssetBuilder.EnsureDefinitionAsset(
-                $"{VehicleDataFolder}/Stylized_Traffic_Pod.asset",
-                pod, 4.6f, 1.08f, 1.05f, 7f, 9f, false);
+                $"{VehicleDataFolder}/Stylized_Traffic_Sport.asset",
+                sport, 4.8f, 1.02f, 0.8f, 9f, 14f, false);
             return result;
         }
 
-        /// <summary>KayKit sedan as the stylized player car visual.</summary>
+        private const string CarsPackModel =
+            "Assets/ThirdParty/NextLevelModels/DifferentCarsPack/Models/DifferentCarsPack.glb";
+
+        private static GameObject BuildPackVehicleVisual(
+            string nodeName,
+            string prefabName)
+        {
+            // The pack's cars are authored facing -Z (observed in play:
+            // traffic drove backwards), so flip them forward.
+            GameObject prefab = TrafficAssetBuilder.BuildVisualFromSourceNode(
+                CarsPackModel,
+                nodeName,
+                $"{VehiclePrefabFolder}/{prefabName}.prefab",
+                targetLength: 4.8f,
+                targetWidth: 2.04f,
+                spinWheels: true,
+                flipForward: true);
+            if (prefab == null)
+            {
+                Debug.LogWarning(
+                    $"Traffic car '{nodeName}' could not be built from the cars pack.");
+            }
+            return prefab;
+        }
+
+        /// <summary>AFRC player car, with the KayKit sedan retained as fallback.</summary>
         public static GameObject EnsurePlayerCarVisual()
         {
-            return BuildVehicleVisual(
+            GameObject afrc = AfrcPlayerCarAssetBuilder.EnsureAssets();
+            return afrc != null
+                ? afrc
+                : BuildVehicleVisual(
                 $"{CityBitsModels}/car_sedan.fbx", "Stylized_PlayerCarVisual", 4.3f, 1.95f);
         }
 

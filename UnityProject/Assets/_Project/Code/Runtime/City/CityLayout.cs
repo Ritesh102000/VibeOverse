@@ -6,11 +6,22 @@ namespace ObliteratusAI.City
     /// Canonical downtown grid shared by the editor city builder and the
     /// runtime traffic/pedestrian systems, so the two can never disagree.
     /// Ported from the legacy project's cityPlan.ts, compressed to the
-    /// 300x300 m prototype footprint.
+    /// compact 330x330 m prototype footprint.
     /// </summary>
     public static class CityLayout
     {
-        public static readonly float[] Streets = { -150f, -75f, 0f, 75f, 150f };
+        public const float OuterStreet = 165f;
+        public const float FoundationHalfExtent = 170f;
+        public const float RoadSpan = OuterStreet * 2f;
+        public const float FoundationSize = FoundationHalfExtent * 2f;
+        public const int FactoryPlotBlockIndex = 10;
+
+        // The two streets around the factory plot move 15 m outward. This
+        // creates a 94x94 m central campus while standard blocks remain 64 m.
+        public static readonly float[] Streets =
+        {
+            -OuterStreet, -90f, -15f, 90f, OuterStreet
+        };
 
         public const float RoadWidth = 11f;
         public const float SidewalkHeight = 0.15f;
@@ -33,6 +44,9 @@ namespace ObliteratusAI.City
         }
 
         public static readonly BlockRect[] Blocks = BuildBlocks();
+
+        public static BlockRect FactoryPlot => Blocks[FactoryPlotBlockIndex];
+        public static float FactoryApproachStreet => Streets[2];
 
         private static BlockRect[] BuildBlocks()
         {

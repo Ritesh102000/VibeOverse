@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ObliteratusAI.City;
+using ObliteratusAI.Interactions;
 using ObliteratusAI.World;
 using UnityEditor;
 using UnityEngine;
@@ -110,7 +111,7 @@ namespace ObliteratusAI.EditorTools
             CreateManholes(root.transform, importedCityVisuals);
             CreateBuildings(root.transform, blocks, facades, storefronts, roof, dark, importedCityVisuals);
             CreateStreetLights(root.transform, dark, paint);
-            CreateConstructionSite(root.transform, concrete, dark);
+            CreateVacantLot(root.transform);
             CityLifeDetailBuilder.Build(
                 root.transform, LegacySurroundBuilder.DefaultSeed, importedCityVisuals, trafficAssets);
             if (stylizedPresentation)
@@ -143,14 +144,15 @@ namespace ObliteratusAI.EditorTools
                 "CityFoundation",
                 "Assets/_Project/Art/City/LegacyFoundationSlab.asset",
                 new Vector3(0f, 0f, 0f),
-                new Vector2(310f, 310f),
+                new Vector2(CityLayout.FoundationSize, CityLayout.FoundationSize),
                 0f,
                 0.15f,
                 concrete,
                 root);
             BoxCollider foundationCollider = foundation.AddComponent<BoxCollider>();
             foundationCollider.center = new Vector3(0f, -0.08f, 0f);
-            foundationCollider.size = new Vector3(310f, 0.16f, 310f);
+            foundationCollider.size = new Vector3(
+                CityLayout.FoundationSize, 0.16f, CityLayout.FoundationSize);
 
             // Roads keep their exact legacy footprints and heights (the NS/EW
             // 5 mm offset avoids z-fighting at intersections); only the flat
@@ -160,7 +162,7 @@ namespace ObliteratusAI.EditorTools
                 CreateTexturedSlab($"Road_NS_{street}",
                     "Assets/_Project/Art/City/LegacyRoadSlabNS.asset",
                     new Vector3(street, 0.03f, 0f),
-                    new Vector2(RoadWidth, 300f),
+                    new Vector2(RoadWidth, CityLayout.FoundationSize),
                     0f,
                     0.12f,
                     asphalt,
@@ -168,7 +170,7 @@ namespace ObliteratusAI.EditorTools
                 CreateTexturedSlab($"Road_EW_{street}",
                     "Assets/_Project/Art/City/LegacyRoadSlabEW.asset",
                     new Vector3(0f, 0.035f, street),
-                    new Vector2(300f, RoadWidth),
+                    new Vector2(CityLayout.FoundationSize, RoadWidth),
                     0f,
                     0.12f,
                     asphalt,
@@ -194,10 +196,12 @@ namespace ObliteratusAI.EditorTools
                     float maxZ = Streets[z + 1] - RoadWidth * 0.5f;
                     blocks.Add(new Vector4(minX, maxX, minZ, maxZ));
                     Material slabMaterial = blockSurface != null ? blockSurface : sidewalk;
+                    Vector2 slabSize = new Vector2(maxX - minX, maxZ - minZ);
                     GameObject slab = CreateTexturedSlab($"Block_{x}_{z}",
-                        "Assets/_Project/Art/City/LegacyBlockSlab.asset",
+                        SizedSlabPath(
+                            "LegacyBlockSlab", slabSize, new Vector2(64f, 64f)),
                         new Vector3((minX + maxX) * 0.5f, SidewalkHeight, (minZ + maxZ) * 0.5f),
-                        new Vector2(maxX - minX, maxZ - minZ),
+                        slabSize,
                         SidewalkHeight,
                         0.25f,
                         slabMaterial,
@@ -240,43 +244,69 @@ namespace ObliteratusAI.EditorTools
             float fullWidth = maxX - minX;
             float fullDepth = maxZ - minZ;
             float top = SidewalkHeight + 0.003f;
+            Vector2 horizontalSize = new Vector2(fullWidth, width);
+            Vector2 verticalSize = new Vector2(width, fullDepth - width * 2f);
 
             CreateTexturedSlab(
                 $"Sidewalk_{blockX}_{blockZ}_South",
-                "Assets/_Project/Art/City/StylizedSidewalkHorizontal.asset",
+                SizedSlabPath(
+                    "StylizedSidewalkHorizontal",
+                    horizontalSize,
+                    new Vector2(64f, width)),
                 new Vector3(centerX, top, minZ + width * 0.5f),
-                new Vector2(fullWidth, width),
+                horizontalSize,
                 0f,
                 0.25f,
                 material,
                 parent);
             CreateTexturedSlab(
                 $"Sidewalk_{blockX}_{blockZ}_North",
-                "Assets/_Project/Art/City/StylizedSidewalkHorizontal.asset",
+                SizedSlabPath(
+                    "StylizedSidewalkHorizontal",
+                    horizontalSize,
+                    new Vector2(64f, width)),
                 new Vector3(centerX, top, maxZ - width * 0.5f),
-                new Vector2(fullWidth, width),
+                horizontalSize,
                 0f,
                 0.25f,
                 material,
                 parent);
             CreateTexturedSlab(
                 $"Sidewalk_{blockX}_{blockZ}_West",
-                "Assets/_Project/Art/City/StylizedSidewalkVertical.asset",
+                SizedSlabPath(
+                    "StylizedSidewalkVertical",
+                    verticalSize,
+                    new Vector2(width, 56f)),
                 new Vector3(minX + width * 0.5f, top, centerZ),
-                new Vector2(width, fullDepth - width * 2f),
+                verticalSize,
                 0f,
                 0.25f,
                 material,
                 parent);
             CreateTexturedSlab(
                 $"Sidewalk_{blockX}_{blockZ}_East",
-                "Assets/_Project/Art/City/StylizedSidewalkVertical.asset",
+                SizedSlabPath(
+                    "StylizedSidewalkVertical",
+                    verticalSize,
+                    new Vector2(width, 56f)),
                 new Vector3(maxX - width * 0.5f, top, centerZ),
-                new Vector2(width, fullDepth - width * 2f),
+                verticalSize,
                 0f,
                 0.25f,
                 material,
                 parent);
+        }
+
+        private static string SizedSlabPath(
+            string baseName,
+            Vector2 size,
+            Vector2 standardSize)
+        {
+            string suffix = Mathf.Approximately(size.x, standardSize.x)
+                && Mathf.Approximately(size.y, standardSize.y)
+                    ? string.Empty
+                    : $"_{Mathf.RoundToInt(size.x)}x{Mathf.RoundToInt(size.y)}";
+            return $"Assets/_Project/Art/City/{baseName}{suffix}.asset";
         }
 
         /// <summary>
@@ -402,7 +432,9 @@ namespace ObliteratusAI.EditorTools
             int index = 0;
             foreach (float street in Streets)
             {
-                for (float along = -138f; along <= 138f; along += 31f)
+                for (float along = -CityLayout.OuterStreet + 12f;
+                     along <= CityLayout.OuterStreet - 12f;
+                     along += 31f)
                 {
                     if (NearStreet(along, 12f))
                     {
@@ -434,7 +466,9 @@ namespace ObliteratusAI.EditorTools
             List<PaintRect> markings = new List<PaintRect>();
             foreach (float x in Streets)
             {
-                for (float z = -140f; z <= 140f; z += 8f)
+                for (float z = -CityLayout.OuterStreet + 10f;
+                     z <= CityLayout.OuterStreet - 10f;
+                     z += 8f)
                 {
                     if (!NearStreet(z, 10f))
                     {
@@ -445,7 +479,9 @@ namespace ObliteratusAI.EditorTools
 
             foreach (float z in Streets)
             {
-                for (float x = -140f; x <= 140f; x += 8f)
+                for (float x = -CityLayout.OuterStreet + 10f;
+                     x <= CityLayout.OuterStreet - 10f;
+                     x += 8f)
                 {
                     if (!NearStreet(x, 10f))
                     {
@@ -772,27 +808,29 @@ namespace ObliteratusAI.EditorTools
             int lightIndex = 0;
             foreach (float street in Streets)
             {
-                for (float along = -125f; along <= 125f; along += 50f)
+                for (int segment = 0; segment < Streets.Length - 1; segment++)
                 {
-                    // Positions on a cross street would put the pole in the
-                    // middle of the road at an intersection.
-                    if (NearStreet(along, RoadWidth * 0.5f + 1.5f))
+                    float start = Streets[segment] + RoadWidth * 0.5f + 3f;
+                    float end = Streets[segment + 1] - RoadWidth * 0.5f - 3f;
+                    int count = end - start > 80f ? 2 : 1;
+                    for (int positionIndex = 0; positionIndex < count; positionIndex++)
                     {
-                        continue;
+                        float along = Mathf.Lerp(
+                            start, end, (positionIndex + 1f) / (count + 1f));
+                        float side = lightIndex++ % 2 == 0 ? 1f : -1f;
+                        CreateStreetLight(
+                            furniture,
+                            new Vector3(street + side * 6.4f, SidewalkHeight, along),
+                            new Vector3(-side, 0f, 0f),
+                            dark,
+                            paint);
+                        CreateStreetLight(
+                            furniture,
+                            new Vector3(along, SidewalkHeight, street + side * 6.4f),
+                            new Vector3(0f, 0f, -side),
+                            dark,
+                            paint);
                     }
-                    float side = lightIndex++ % 2 == 0 ? 1f : -1f;
-                    CreateStreetLight(
-                        furniture,
-                        new Vector3(street + side * 6.4f, SidewalkHeight, along),
-                        new Vector3(-side, 0f, 0f),
-                        dark,
-                        paint);
-                    CreateStreetLight(
-                        furniture,
-                        new Vector3(along, SidewalkHeight, street + side * 6.4f),
-                        new Vector3(0f, 0f, -side),
-                        dark,
-                        paint);
                 }
             }
 
@@ -824,57 +862,221 @@ namespace ObliteratusAI.EditorTools
             collider.size = new Vector3(0.2f, 4.8f, 0.2f);
         }
 
-        private static void CreateConstructionSite(Transform root, Material concrete, Material dark)
+        private const string PlotTerminalModelPath =
+            "Assets/ThirdParty/Vaportrash/IndustrialTerminal/Models/IndustrialTerminal.glb";
+        private const string PlotBuildingModelPath =
+            "Assets/ThirdParty/VertaScan/MultipleBuildingProps/Models/MultipleBuildingProps.glb";
+
+        /// <summary>
+        /// glTF node names of the dome-shaped building inside the VertaScan
+        /// pack: shell chunks, interior detail, and its ground pad. See the
+        /// pack's SOURCE.md for how these were identified.
+        /// </summary>
+        private static readonly string[] PlotDomeNodeNames =
         {
-            Transform site = new GameObject("ConstructionSite").transform;
-            site.SetParent(root);
-            site.position = new Vector3(37.5f, SidewalkHeight, 37.5f);
-            for (int floor = 0; floor < 5; floor++)
+            "Object_3", "Object_28", "Object_95", "Object_96",
+            "Object_97", "Object_98", "Object_99", "Object_103"
+        };
+
+        /// <summary>
+        /// The former construction-site block is the vibecoding plot. The
+        /// dome building stands at the plot center as the placeholder
+        /// "linked project" building, and a small terminal device in front
+        /// of it is the single access point: the interaction prompt appears
+        /// within arm's reach of the terminal, and interacting is a
+        /// deliberate no-op for now. Both visuals fall back gracefully
+        /// (primitive terminal, empty plot) when a model is not imported;
+        /// see the ThirdParty SOURCE.md files for CC-BY attributions.
+        /// </summary>
+        private static void CreateVacantLot(Transform root)
+        {
+            CityLayout.BlockRect block = CityLayout.FactoryPlot;
+            GameObject lot = new GameObject("VacantLot");
+            lot.transform.SetParent(root);
+            lot.transform.position = new Vector3(
+                block.CenterX, SidewalkHeight, block.CenterZ);
+
+            TryCreateProjectBuildingVisual(lot.transform);
+
+            // Terminal sits between the building and the western street so
+            // the approach reads: street -> terminal -> dome.
+            GameObject terminal = new GameObject("PlotTerminal");
+            terminal.transform.SetParent(lot.transform, false);
+            terminal.transform.localPosition = new Vector3(-19f, 0f, 0f);
+            if (!TryCreateTerminalModelVisual(terminal.transform))
             {
-                CreateLocalBox($"Floor_{floor}", new Vector3(0f, floor * 4.2f + 0.2f, 0f),
-                    new Vector3(48f, 0.4f, 48f), concrete, site);
+                CreatePrimitiveTerminalVisual(terminal.transform);
             }
-            for (int x = -1; x <= 1; x++)
+
+            // Collision and interaction discovery both hug the visible
+            // meshes. Convex hulls keep the fit tight while staying
+            // compatible with PlayerInteractor's ClosestPoint discovery,
+            // so the prompt range measures from the real device surface.
+            AddMeshColliders(terminal, convex: true);
+            terminal.AddComponent<VacantLotInteractable>();
+            terminal.AddComponent<ObliteratusAI.UI.ProjectWorkspaceScreen>();
+        }
+
+        /// <summary>
+        /// Extracts the dome building from the VertaScan pack and grounds
+        /// it at the plot center. The pack is a single scene of buildings,
+        /// so the dome's nodes are pulled out and the rest is discarded.
+        /// </summary>
+        private static void TryCreateProjectBuildingVisual(Transform lot)
+        {
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(
+                PlotBuildingModelPath);
+            if (source == null)
             {
-                for (int z = -1; z <= 1; z++)
+                Debug.LogWarning(
+                    $"Plot building model is not imported: {PlotBuildingModelPath}");
+                return;
+            }
+
+            GameObject packInstance =
+                PrefabUtility.InstantiatePrefab(source) as GameObject;
+            if (packInstance == null)
+            {
+                return;
+            }
+            PrefabUtility.UnpackPrefabInstance(
+                packInstance,
+                PrefabUnpackMode.Completely,
+                InteractionMode.AutomatedAction);
+
+            GameObject building = new GameObject("ProjectBuilding");
+            building.transform.SetParent(lot, false);
+            int found = 0;
+            foreach (string nodeName in PlotDomeNodeNames)
+            {
+                Transform node = FindDescendant(packInstance.transform, nodeName);
+                if (node == null)
                 {
-                    CreateLocalBox("Column", new Vector3(x * 18f, 10.5f, z * 18f),
-                        new Vector3(0.7f, 21f, 0.7f), concrete, site);
+                    continue;
                 }
+                node.SetParent(building.transform, true);
+                found++;
             }
-            CreateLocalBox("CraneMast", new Vector3(-18f, 17f, -18f), new Vector3(0.8f, 34f, 0.8f), dark, site);
-            CreateLocalBox("CraneJib", new Vector3(2f, 33.5f, -18f), new Vector3(40f, 0.6f, 0.6f), dark, site);
+            UnityEngine.Object.DestroyImmediate(packInstance);
 
-            // Legacy Construction.tsx detail: hanging hook, counterweight,
-            // alternating barrier fence ring, and cones at the gate corner.
-            CreateLocalBox("CraneCable", new Vector3(18f, 29.5f, -18f), new Vector3(0.06f, 8f, 0.06f), dark, site);
-            CreateLocalBox("CraneHook", new Vector3(18f, 25.15f, -18f), new Vector3(0.7f, 0.7f, 0.7f), dark, site);
-            CreateLocalBox("Counterweight", new Vector3(-18f, 31.3f, -18f), new Vector3(1.8f, 1.8f, 1.8f), dark, site);
-
-            Material orange = GetOrCreateMaterial("M_ConstructionOrange", new Color(0.886f, 0.376f, 0.102f));
-            Material white = GetOrCreateMaterial("M_ConstructionWhite", new Color(0.910f, 0.902f, 0.878f));
-            int segment = 0;
-            for (float t = -24f; t <= 24f; t += 2f, segment++)
+            if (found == 0
+                || !EditorBuildUtility.TryGetCombinedBounds(building, out Bounds bounds))
             {
-                Material barrier = segment % 2 == 0 ? orange : white;
-                CreateLocalBox($"FenceN_{segment}", new Vector3(t, 0.5f, -26f), new Vector3(1.9f, 1f, 0.09f), barrier, site);
-                CreateLocalBox($"FenceS_{segment}", new Vector3(t, 0.5f, 26f), new Vector3(1.9f, 1f, 0.09f), white == barrier ? orange : white, site);
-                CreateLocalBox($"FenceW_{segment}", new Vector3(-26f, 0.5f, t), new Vector3(0.09f, 1f, 1.9f), barrier, site);
-                CreateLocalBox($"FenceE_{segment}", new Vector3(26f, 0.5f, t), new Vector3(0.09f, 1f, 1.9f), white == barrier ? orange : white, site);
+                Debug.LogWarning("Dome building nodes were not found in the pack.");
+                UnityEngine.Object.DestroyImmediate(building);
+                return;
             }
 
-            Vector2[] coneSpots =
+            foreach (Transform child in building.transform)
             {
-                new Vector2(21f, -21f), new Vector2(22.6f, -19.4f), new Vector2(19.4f, -22.6f),
-                new Vector2(24f, -17.8f), new Vector2(17.8f, -24f), new Vector2(22f, -22f)
-            };
-            foreach (Vector2 spot in coneSpots)
-            {
-                CreateLocalBox($"ConeBase_{spot.x}_{spot.y}", new Vector3(spot.x, 0.03f, spot.y),
-                    new Vector3(0.34f, 0.06f, 0.34f), orange, site);
-                CreateLocalBox($"ConeBody_{spot.x}_{spot.y}", new Vector3(spot.x, 0.31f, spot.y),
-                    new Vector3(0.16f, 0.5f, 0.16f), orange, site);
+                child.position += new Vector3(
+                    lot.position.x - bounds.center.x,
+                    lot.position.y - bounds.min.y,
+                    lot.position.z - bounds.center.z);
             }
+
+            // Exact-fit collision: static non-convex MeshColliders per
+            // chunk, so walls, doorway, and pad collide exactly where the
+            // player sees them. The building carries no interactable, so
+            // the interactor never runs ClosestPoint against these.
+            AddMeshColliders(building, convex: false);
+        }
+
+        /// <summary>
+        /// Adds one MeshCollider per rendered mesh so collision matches
+        /// the visible geometry. Static scenery only; objects that already
+        /// carry a collider are skipped.
+        /// </summary>
+        private static void AddMeshColliders(GameObject root, bool convex)
+        {
+            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null
+                    || filter.GetComponent<Collider>() != null)
+                {
+                    continue;
+                }
+                MeshCollider collider =
+                    filter.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+                collider.convex = convex;
+            }
+        }
+
+        private static bool TryCreateTerminalModelVisual(Transform lot)
+        {
+            const float TargetHeight = 1.55f;
+
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(
+                PlotTerminalModelPath);
+            if (source == null)
+            {
+                Debug.LogWarning(
+                    $"Plot terminal model is not imported: {PlotTerminalModelPath}");
+                return false;
+            }
+
+            GameObject instance =
+                PrefabUtility.InstantiatePrefab(source, lot) as GameObject;
+            if (instance == null)
+            {
+                return false;
+            }
+            instance.name = "TerminalModel";
+
+            if (!TryGetBounds(instance, out Bounds bounds)
+                || bounds.size.y < 0.001f)
+            {
+                UnityEngine.Object.DestroyImmediate(instance);
+                return false;
+            }
+
+            instance.transform.localScale =
+                Vector3.one * (TargetHeight / bounds.size.y);
+            TryGetBounds(instance, out bounds);
+            instance.transform.position += new Vector3(
+                lot.position.x - bounds.center.x,
+                lot.position.y - bounds.min.y,
+                lot.position.z - bounds.center.z);
+
+            foreach (Collider collider in
+                instance.GetComponentsInChildren<Collider>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(collider);
+            }
+            return true;
+        }
+
+        private static void CreatePrimitiveTerminalVisual(Transform lot)
+        {
+            Material shell = GetOrCreateMaterial(
+                "M_PlotTerminalShell", new Color(0.045f, 0.16f, 0.23f));
+            Material plinth = GetOrCreateMaterial(
+                "M_PlotTerminalPlinth", new Color(0.08f, 0.10f, 0.12f));
+            Material glow = EditorBuildUtility.GetOrCreateEmissiveMaterial(
+                "M_PlotTerminalGlow", new Color(0.30f, 0.92f, 1f), 1.5f);
+
+            EditorBuildUtility.CreateLocalCylinder("Plinth",
+                new Vector3(0f, 0.06f, 0f), new Vector3(1.15f, 0.06f, 1.15f),
+                plinth, lot);
+            EditorBuildUtility.CreateLocalBox("Column",
+                new Vector3(0f, 0.55f, 0f), new Vector3(0.5f, 0.86f, 0.34f),
+                shell, lot);
+            GameObject screen = EditorBuildUtility.CreateLocalBox("Screen",
+                new Vector3(0f, 0.92f, -0.17f), new Vector3(0.56f, 0.34f, 0.05f),
+                glow, lot);
+            screen.transform.localRotation = Quaternion.Euler(-32f, 0f, 0f);
+            EditorBuildUtility.CreateLocalCylinder("Mast",
+                new Vector3(0f, 1.08f, 0f), new Vector3(0.05f, 0.10f, 0.05f),
+                plinth, lot);
+
+            GameObject orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orb.name = "Orb";
+            orb.transform.SetParent(lot, false);
+            orb.transform.localPosition = new Vector3(0f, 1.29f, 0f);
+            orb.transform.localScale = Vector3.one * 0.24f;
+            orb.GetComponent<Renderer>().sharedMaterial = glow;
+            UnityEngine.Object.DestroyImmediate(orb.GetComponent<Collider>());
         }
 
         private static GameObject CreateLegacyCarVisualPrefab()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ObliteratusAI.City;
 using ObliteratusAI.Core;
 using ObliteratusAI.World;
 using UnityEditor;
@@ -75,37 +76,42 @@ namespace ObliteratusAI.EditorTools
         // are treated as authored composition rather than population data.
         private static readonly Vector2[] EastGatewayTreeAnchors =
         {
-            new Vector2(166f, 48f),
-            new Vector2(179f, 53f),
-            new Vector2(194f, 59f),
-            new Vector2(171f, 70f),
-            new Vector2(188f, 76f),
-            new Vector2(207f, 72f),
-            new Vector2(167f, 92f),
-            new Vector2(183f, 98f),
-            new Vector2(201f, 91f),
-            new Vector2(218f, 99f),
-            new Vector2(166f, 118f),
-            new Vector2(181f, 122f),
-            new Vector2(197f, 116f),
-            new Vector2(211f, 127f),
-            new Vector2(230f, 121f),
-            new Vector2(171f, 145f),
-            new Vector2(188f, 147f),
-            new Vector2(207f, 152f),
-            new Vector2(223f, 145f),
-            new Vector2(239f, 159f),
-            new Vector2(176f, 174f),
-            new Vector2(196f, 173f),
-            new Vector2(216f, 180f),
-            new Vector2(235f, 175f),
-            new Vector2(251f, 191f),
-            new Vector2(181f, 205f),
-            new Vector2(202f, 202f),
-            new Vector2(224f, 211f),
-            new Vector2(245f, 212f),
-            new Vector2(265f, 226f)
+            EastGatewayAnchor(166f, 48f),
+            EastGatewayAnchor(179f, 53f),
+            EastGatewayAnchor(194f, 59f),
+            EastGatewayAnchor(171f, 70f),
+            EastGatewayAnchor(188f, 76f),
+            EastGatewayAnchor(207f, 72f),
+            EastGatewayAnchor(167f, 92f),
+            EastGatewayAnchor(183f, 98f),
+            EastGatewayAnchor(201f, 91f),
+            EastGatewayAnchor(218f, 99f),
+            EastGatewayAnchor(166f, 118f),
+            EastGatewayAnchor(181f, 122f),
+            EastGatewayAnchor(197f, 116f),
+            EastGatewayAnchor(211f, 127f),
+            EastGatewayAnchor(230f, 121f),
+            EastGatewayAnchor(171f, 145f),
+            EastGatewayAnchor(188f, 147f),
+            EastGatewayAnchor(207f, 152f),
+            EastGatewayAnchor(223f, 145f),
+            EastGatewayAnchor(239f, 159f),
+            EastGatewayAnchor(176f, 174f),
+            EastGatewayAnchor(196f, 173f),
+            EastGatewayAnchor(216f, 180f),
+            EastGatewayAnchor(235f, 175f),
+            EastGatewayAnchor(251f, 191f),
+            EastGatewayAnchor(181f, 205f),
+            EastGatewayAnchor(202f, 202f),
+            EastGatewayAnchor(224f, 211f),
+            EastGatewayAnchor(245f, 212f),
+            EastGatewayAnchor(265f, 226f)
         };
+
+        private static Vector2 EastGatewayAnchor(float legacyX, float z)
+        {
+            return new Vector2(legacyX + CityLayout.OuterStreet - 150f, z);
+        }
 
         public static void Build(Transform parent, int seed)
         {

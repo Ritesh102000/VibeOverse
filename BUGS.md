@@ -5,6 +5,36 @@ issue fixed from an import or compile result alone. Use Play Mode for player-
 facing behavior or a deterministic Unity physics/scene validator when editor
 automation cannot advance the full scene reliably.
 
+## BUG-005: CodeFactory links float overhead and labels lose contrast
+
+- **Status:** Closed in runtime generation on 2026-07-19; visual review pending
+- **Severity:** Medium
+- **Scene:** `Assets/_Project/Scenes/Test/CodeFactorySlice.unity`
+
+### Root cause
+
+Every dependency used a vertical Bezier rise clamped between `2.5` and `7 m`,
+which made links look like unrelated rods suspended above the new industrial
+prefabs. Labels were bare, mostly white `TextMesh` objects with fixed heights,
+so they disappeared against the white assets and bright sky and could intersect
+models whose imported dimensions differed from primitive placeholders.
+
+### Resolution
+
+- Routed dependencies at a fixed `0.2 m` service-floor height with endpoints
+  offset from the actual visual bounds.
+- Added deterministic branch offsets for ambiguous candidate routes and
+  grounded the confirmation gate.
+- Added dark billboard plates, role-colored accent strips, and readable text to
+  entity and confidence labels.
+- Derived entity-label clearance from renderer bounds instead of only using a
+  fixed prefab value.
+- Added focused tests proving all route vertices remain at ground height and
+  every generated entity label has its contrast plate, accent, and text.
+- All 13 focused CodeFactory EditMode tests pass, and an 8-second log-only Play
+  Mode smoke run produced no CodeFactory or runtime exceptions. A user-facing
+  visual review remains because image testing was intentionally not performed.
+
 ## BUG-001: Creative Character visuals disappear in Play Mode
 
 - **Status:** Closed by asset rollback on 2026-07-15

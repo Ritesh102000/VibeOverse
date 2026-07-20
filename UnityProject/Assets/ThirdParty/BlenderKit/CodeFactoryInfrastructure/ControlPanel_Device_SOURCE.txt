@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/07487ba1-531b-415d-9ecc-be5fa62951ca/
+License: BlenderKit Royalty Free
+Asset: Control Panel Device
+File type: gltf

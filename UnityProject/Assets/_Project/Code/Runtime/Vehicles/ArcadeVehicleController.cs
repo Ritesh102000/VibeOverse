@@ -12,6 +12,7 @@ namespace ObliteratusAI.Vehicles
         [SerializeField, Min(0f)] private float aerodynamicDrag = 0.018f;
         [SerializeField, Min(0f)] private float downforce = 0.75f;
         [SerializeField, Min(0.1f)] private float steeringResponse = 4.5f;
+        [SerializeField] private PrometeoWheelVehiclePhysics wheelPhysics;
 
         private Rigidbody vehicleBody;
         private bool controlsEnabled;
@@ -30,10 +31,19 @@ namespace ObliteratusAI.Vehicles
             : 0f;
         public int ActivePhysicsSteps { get; private set; }
         public float LastDriveAcceleration { get; private set; }
+        public PrometeoWheelVehiclePhysics WheelPhysics => wheelPhysics;
 
         public void Configure(VehicleDefinition vehicleDefinition)
         {
+            Configure(vehicleDefinition, null);
+        }
+
+        public void Configure(
+            VehicleDefinition vehicleDefinition,
+            PrometeoWheelVehiclePhysics newWheelPhysics)
+        {
             definition = vehicleDefinition;
+            wheelPhysics = newWheelPhysics;
             EnsureVehicleBody();
             if (definition != null)
             {
@@ -51,6 +61,7 @@ namespace ObliteratusAI.Vehicles
                 smoothedSteering = 0f;
                 handbrakeInput = false;
                 inputOverride = false;
+                wheelPhysics?.StopDrive();
             }
         }
 
@@ -141,6 +152,22 @@ namespace ObliteratusAI.Vehicles
             ActivePhysicsSteps++;
             LastDriveAcceleration = 0f;
 
+            smoothedSteering = Mathf.MoveTowards(
+                smoothedSteering,
+                steeringInput,
+                steeringResponse * deltaTime);
+            if (wheelPhysics != null)
+            {
+                wheelPhysics.Simulate(
+                    throttleInput,
+                    smoothedSteering,
+                    handbrakeInput,
+                    definition,
+                    deltaTime);
+                LastDriveAcceleration = wheelPhysics.LastDriveAcceleration;
+                return;
+            }
+
             Vector3 velocity = vehicleBody.linearVelocity;
             float forwardSpeed = Vector3.Dot(velocity, transform.forward);
             float absoluteForwardSpeed = Mathf.Abs(forwardSpeed);
@@ -187,10 +214,6 @@ namespace ObliteratusAI.Vehicles
                     deltaTime);
             }
 
-            smoothedSteering = Mathf.MoveTowards(
-                smoothedSteering,
-                steeringInput,
-                steeringResponse * deltaTime);
             if (Mathf.Abs(smoothedSteering) > 0.01f && absoluteForwardSpeed > 0.18f)
             {
                 float lowSpeedAuthority = Mathf.InverseLerp(0.18f, 2.5f, absoluteForwardSpeed);

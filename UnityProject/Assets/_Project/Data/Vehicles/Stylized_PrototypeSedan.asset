@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   vehicleId: prototype-sedan
   displayName: Prototype Sedan
-  visualPrefab: {fileID: 9100788905602880886, guid: 41d853235961047a7b812302e54a71a3, type: 3}
+  visualPrefab: {fileID: 2888143058216154441, guid: 6ba1017aa6a6f4386a6c3c88688b7fe2, type: 3}
   mass: 1150
   acceleration: 11.5
   reverseAcceleration: 8

@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/2f39175e-f5f3-4b35-b6ee-0bd09b730612/
+License: BlenderKit Royalty Free
+Asset: T Flanged Pipe
+File type: gltf

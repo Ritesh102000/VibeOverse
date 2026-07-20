@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/5f1dae4e-6670-44f5-97f6-ca80a9c0c7f6/
+License: BlenderKit Royalty Free
+Asset: Air Duct turn piece
+File type: gltf

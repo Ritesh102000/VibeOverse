@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ObliteratusAI.CameraSystem;
+using ObliteratusAI.City;
 using ObliteratusAI.Debugging;
 using ObliteratusAI.Interactions;
 using ObliteratusAI.Pedestrians;
@@ -244,7 +245,7 @@ namespace ObliteratusAI.EditorTools
             // Start on the inner east sidewalk, facing the active district.
             // The home garage stays directly across the ring road.
             player.transform.SetPositionAndRotation(
-                new Vector3(142f, 1.15f, 22f),
+                new Vector3(CityLayout.OuterStreet - 8f, 1.15f, 22f),
                 Quaternion.Euler(0f, -90f, 0f));
             Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
             player.GetComponent<Renderer>().sharedMaterial = material;
@@ -518,17 +519,17 @@ namespace ObliteratusAI.EditorTools
 
             GameObject garage = new GameObject("Garage");
             CreatePrimitive("DrivewayPad", PrimitiveType.Cube,
-                new Vector3(158.7f, -0.03f, 14f), new Vector3(11f, 0.16f, 8f), floor, garage.transform);
+                EastGaragePosition(8.7f, -0.03f, 14f), new Vector3(11f, 0.16f, 8f), floor, garage.transform);
             CreatePrimitive("BackWall", PrimitiveType.Cube,
-                new Vector3(163.9f, 1.6f, 14f), new Vector3(0.3f, 3.2f, 6.4f), wall, garage.transform);
+                EastGaragePosition(13.9f, 1.6f, 14f), new Vector3(0.3f, 3.2f, 6.4f), wall, garage.transform);
             CreatePrimitive("SideWallNorth", PrimitiveType.Cube,
-                new Vector3(160.2f, 1.6f, 17.05f), new Vector3(7.4f, 3.2f, 0.3f), wall, garage.transform);
+                EastGaragePosition(10.2f, 1.6f, 17.05f), new Vector3(7.4f, 3.2f, 0.3f), wall, garage.transform);
             CreatePrimitive("SideWallSouth", PrimitiveType.Cube,
-                new Vector3(160.2f, 1.6f, 10.95f), new Vector3(7.4f, 3.2f, 0.3f), wall, garage.transform);
+                EastGaragePosition(10.2f, 1.6f, 10.95f), new Vector3(7.4f, 3.2f, 0.3f), wall, garage.transform);
             CreatePrimitive("DoorHeader", PrimitiveType.Cube,
-                new Vector3(156.6f, 2.85f, 14f), new Vector3(0.3f, 0.9f, 6.4f), wall, garage.transform);
+                EastGaragePosition(6.6f, 2.85f, 14f), new Vector3(0.3f, 0.9f, 6.4f), wall, garage.transform);
             CreatePrimitive("Roof", PrimitiveType.Cube,
-                new Vector3(160.2f, 3.35f, 14f), new Vector3(7.8f, 0.3f, 7.0f), roof, garage.transform);
+                EastGaragePosition(10.2f, 3.35f, 14f), new Vector3(7.8f, 0.3f, 7.0f), roof, garage.transform);
 
             if (stylized)
             {
@@ -537,12 +538,17 @@ namespace ObliteratusAI.EditorTools
                 Material yellow = GetOrCreateMaterial(
                     "M_StylizedGarageYellow", new Color(0.98f, 0.72f, 0.18f));
                 CreatePrimitive("FrontFascia", PrimitiveType.Cube,
-                    new Vector3(156.38f, 3.12f, 14f), new Vector3(0.16f, 0.35f, 6.55f), coral, garage.transform);
+                    EastGaragePosition(6.38f, 3.12f, 14f), new Vector3(0.16f, 0.35f, 6.55f), coral, garage.transform);
                 CreatePrimitive("NorthTrim", PrimitiveType.Cube,
-                    new Vector3(160.2f, 2.15f, 17.23f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
+                    EastGaragePosition(10.2f, 2.15f, 17.23f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
                 CreatePrimitive("SouthTrim", PrimitiveType.Cube,
-                    new Vector3(160.2f, 2.15f, 10.77f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
+                    EastGaragePosition(10.2f, 2.15f, 10.77f), new Vector3(7.6f, 0.22f, 0.12f), yellow, garage.transform);
             }
+        }
+
+        private static Vector3 EastGaragePosition(float roadOffset, float y, float z)
+        {
+            return new Vector3(CityLayout.OuterStreet + roadOffset, y, z);
         }
 
         private static void CreateVehicle(
@@ -591,58 +597,162 @@ namespace ObliteratusAI.EditorTools
             EditorUtility.SetDirty(definition);
 
             Vector3 garagePosition = new Vector3(
-                160.4f,
+                CityLayout.OuterStreet + 10.4f,
                 GarageFloorSurfaceY + ParkedVehicleClearance,
                 14f);
             GameObject vehicle = new GameObject("PrototypeSedan");
-            // Parked inside the home garage, nose facing the west opening.
-            vehicle.transform.position = garagePosition;
-            vehicle.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
-            BoxCollider vehicleCollider = vehicle.AddComponent<BoxCollider>();
-            Vector3 vehicleColliderSize = new Vector3(1.95f, 1.25f, 4.15f);
-            GameObject measureInstance = visualPrefab != null
-                ? PrefabUtility.InstantiatePrefab(visualPrefab) as GameObject
-                : null;
-            if (measureInstance != null)
+            GameObject vehicleVisual = PrefabUtility.InstantiatePrefab(
+                visualPrefab, vehicle.transform) as GameObject;
+
+            Bounds visualBounds = new Bounds(Vector3.up * 0.75f, new Vector3(1.95f, 1.4f, 4.15f));
+            if (vehicleVisual != null
+                && !EditorBuildUtility.TryGetCombinedBounds(vehicleVisual, out visualBounds))
             {
-                if (EditorBuildUtility.TryGetCombinedBounds(measureInstance, out Bounds visualBounds)
-                    && visualBounds.size.x > 0.5f
-                    && visualBounds.size.z > 0.5f)
-                {
-                    vehicleColliderSize.x = visualBounds.size.x;
-                    vehicleColliderSize.z = visualBounds.size.z + 0.1f;
-                }
-                Object.DestroyImmediate(measureInstance);
+                visualBounds = new Bounds(
+                    Vector3.up * 0.75f,
+                    new Vector3(1.95f, 1.4f, 4.15f));
             }
-            vehicleCollider.size = vehicleColliderSize;
-            // The visual wrapper is grounded at wheel level. Keeping the
-            // chassis collider's bottom on that same plane prevents the
-            // invisible box from holding the visible car above the road.
-            vehicleCollider.center = new Vector3(
-                0f,
-                vehicleColliderSize.y * 0.5f,
-                0f);
-            vehicleCollider.sharedMaterial = GetOrCreateVehiclePhysicsMaterial();
 
             Rigidbody vehicleBody = vehicle.AddComponent<Rigidbody>();
             vehicleBody.mass = definition.Mass;
-            vehicleBody.linearDamping = 0.35f;
-            vehicleBody.angularDamping = 3f;
+            PrometeoWheelVehiclePhysics wheelPhysics = CreateWheelPhysics(
+                vehicle,
+                vehicleVisual);
+            BoxCollider vehicleCollider = vehicle.AddComponent<BoxCollider>();
+            Vector3 vehicleColliderSize;
+            if (wheelPhysics != null)
+            {
+                vehicleColliderSize = new Vector3(
+                    Mathf.Max(1.2f, visualBounds.size.x * 0.84f),
+                    Mathf.Clamp(visualBounds.size.y * 0.58f, 0.62f, 0.9f),
+                    Mathf.Max(2.4f, visualBounds.size.z * 0.8f));
+                vehicleCollider.center = new Vector3(
+                    visualBounds.center.x,
+                    0.26f + vehicleColliderSize.y * 0.5f,
+                    visualBounds.center.z);
+            }
+            else
+            {
+                vehicleColliderSize = new Vector3(
+                    Mathf.Max(1.2f, visualBounds.size.x),
+                    1.25f,
+                    Mathf.Max(2.4f, visualBounds.size.z + 0.1f));
+                // Legacy visuals use the box itself as the road contact.
+                vehicleCollider.center = new Vector3(
+                    visualBounds.center.x,
+                    vehicleColliderSize.y * 0.5f,
+                    visualBounds.center.z);
+            }
+            vehicleCollider.size = vehicleColliderSize;
+            vehicleCollider.sharedMaterial = GetOrCreateVehiclePhysicsMaterial();
+
+            vehicleBody.linearDamping = wheelPhysics != null ? 0.05f : 0.35f;
+            vehicleBody.angularDamping = wheelPhysics != null ? 1.4f : 3f;
             vehicleBody.interpolation = RigidbodyInterpolation.Interpolate;
             vehicleBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-            vehicleBody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            vehicleBody.constraints = wheelPhysics != null
+                ? RigidbodyConstraints.None
+                : RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
             ArcadeVehicleController controller = vehicle.AddComponent<ArcadeVehicleController>();
-            controller.Configure(definition);
+            controller.Configure(definition, wheelPhysics);
             vehicle.AddComponent<VehicleSeat>().Configure(controller);
             vehicle.AddComponent<VehicleGarageReturn>()
                 .Configure(garagePosition, -90f);
-            GameObject vehicleVisual = PrefabUtility.InstantiatePrefab(
-                visualPrefab, vehicle.transform) as GameObject;
             vehicle.AddComponent<VehicleWheelAnimator>().Configure(
                 controller,
-                vehicleVisual != null ? vehicleVisual.transform : null);
+                vehicleVisual != null ? vehicleVisual.transform : null,
+                wheelPhysics != null ? wheelPhysics.WheelColliders : null);
+
+            // Parked inside the home garage, nose facing the west opening.
+            vehicle.transform.SetPositionAndRotation(
+                garagePosition,
+                Quaternion.Euler(0f, -90f, 0f));
             PrefabUtility.SaveAsPrefabAssetAndConnect(vehicle, vehiclePrefabPath, InteractionMode.AutomatedAction);
+        }
+
+        private static PrometeoWheelVehiclePhysics CreateWheelPhysics(
+            GameObject vehicle,
+            GameObject visual)
+        {
+            if (visual == null)
+            {
+                return null;
+            }
+
+            Transform frontLeftPivot = FindWheelPivot(visual.transform, "FrontLeftWheel");
+            Transform frontRightPivot = FindWheelPivot(visual.transform, "FrontRightWheel");
+            Transform rearLeftPivot = FindWheelPivot(visual.transform, "RearLeftWheel");
+            Transform rearRightPivot = FindWheelPivot(visual.transform, "RearRightWheel");
+            if (frontLeftPivot == null
+                || frontRightPivot == null
+                || rearLeftPivot == null
+                || rearRightPivot == null)
+            {
+                return null;
+            }
+
+            Transform holder = new GameObject("PrometeoWheelColliders").transform;
+            holder.SetParent(vehicle.transform, false);
+            WheelCollider frontLeft = CreateWheelCollider(vehicle, holder, frontLeftPivot);
+            WheelCollider frontRight = CreateWheelCollider(vehicle, holder, frontRightPivot);
+            WheelCollider rearLeft = CreateWheelCollider(vehicle, holder, rearLeftPivot);
+            WheelCollider rearRight = CreateWheelCollider(vehicle, holder, rearRightPivot);
+
+            PrometeoWheelVehiclePhysics physics =
+                vehicle.AddComponent<PrometeoWheelVehiclePhysics>();
+            physics.Configure(frontLeft, frontRight, rearLeft, rearRight);
+            return physics;
+        }
+
+        private static Transform FindWheelPivot(Transform root, string wheelName)
+        {
+            string expected = $"WheelPivot_{wheelName}";
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == expected)
+                {
+                    return child;
+                }
+            }
+            return null;
+        }
+
+        private static WheelCollider CreateWheelCollider(
+            GameObject vehicle,
+            Transform holder,
+            Transform visualPivot)
+        {
+            GameObject wheelObject = new GameObject($"Physics_{visualPivot.name}");
+            wheelObject.transform.SetParent(holder, false);
+            wheelObject.transform.localPosition = vehicle.transform.InverseTransformPoint(
+                visualPivot.position);
+
+            WheelCollider wheel = wheelObject.AddComponent<WheelCollider>();
+            float radius = 0.34f;
+            if (EditorBuildUtility.TryGetCombinedBounds(visualPivot.gameObject, out Bounds bounds))
+            {
+                radius = Mathf.Clamp(Mathf.Max(bounds.extents.y, bounds.extents.z), 0.24f, 0.5f);
+            }
+            wheel.radius = radius;
+            wheel.mass = 20f;
+            wheel.wheelDampingRate = 0.32f;
+            wheel.suspensionDistance = 0.18f;
+            wheel.forceAppPointDistance = 0.12f;
+
+            JointSpring spring = wheel.suspensionSpring;
+            spring.spring = 35000f;
+            spring.damper = 4500f;
+            spring.targetPosition = 0.5f;
+            wheel.suspensionSpring = spring;
+
+            WheelFrictionCurve forward = wheel.forwardFriction;
+            forward.stiffness = 1.45f;
+            wheel.forwardFriction = forward;
+            WheelFrictionCurve sideways = wheel.sidewaysFriction;
+            sideways.stiffness = 1.65f;
+            wheel.sidewaysFriction = sideways;
+            return wheel;
         }
 
         private static PhysicsMaterial GetOrCreateVehiclePhysicsMaterial()

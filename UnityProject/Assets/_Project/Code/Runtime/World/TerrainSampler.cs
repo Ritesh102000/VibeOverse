@@ -1,3 +1,4 @@
+using ObliteratusAI.City;
 using ObliteratusAI.Core;
 using UnityEngine;
 
@@ -17,8 +18,8 @@ namespace ObliteratusAI.World
         public const float WaterLevel = -2.5f;
         public const float SurfaceGridStep = 2f;
 
-        /// <summary>Half-extent of the flat city plateau (the 310 m foundation).</summary>
-        public const float CityEdge = 155f;
+        /// <summary>Half-extent of the flat city plateau under the foundation.</summary>
+        public const float CityEdge = CityLayout.FoundationHalfExtent;
         public const float CityBlendDistance = 32f;
 
         // Zone centers, compressed from the legacy village layout.
@@ -44,16 +45,16 @@ namespace ObliteratusAI.World
         // a clear invitation to leave the road grid.
         private static readonly Vector2[] EastTrail =
         {
-            new Vector2(158f, 20f),
-            new Vector2(171f, 42f),
-            new Vector2(183f, 68f),
-            new Vector2(181f, 96f),
-            new Vector2(194f, 126f),
-            new Vector2(207f, 155f),
-            new Vector2(226f, 184f),
-            new Vector2(238f, 216f),
-            new Vector2(258f, 247f),
-            new Vector2(280f, 272f)
+            new Vector2(173f, 20f),
+            new Vector2(186f, 42f),
+            new Vector2(198f, 68f),
+            new Vector2(196f, 96f),
+            new Vector2(209f, 126f),
+            new Vector2(222f, 155f),
+            new Vector2(241f, 184f),
+            new Vector2(253f, 216f),
+            new Vector2(273f, 247f),
+            new Vector2(295f, 272f)
         };
 
         private static uint _seed = 20260702;

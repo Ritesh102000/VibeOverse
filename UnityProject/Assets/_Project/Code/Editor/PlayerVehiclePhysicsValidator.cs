@@ -88,18 +88,24 @@ namespace ObliteratusAI.EditorTools
                     vehicle.GetComponent<VehicleWheelAnimator>();
                 Rigidbody body = vehicle.GetComponent<Rigidbody>();
                 BoxCollider chassis = vehicle.GetComponent<BoxCollider>();
-                if (controller == null || wheelAnimator == null || body == null || chassis == null)
+                PrometeoWheelVehiclePhysics wheelPhysics =
+                    vehicle.GetComponent<PrometeoWheelVehiclePhysics>();
+                if (controller == null
+                    || wheelAnimator == null
+                    || body == null
+                    || chassis == null
+                    || wheelPhysics == null)
                 {
                     message = "The player vehicle is missing its controller, wheel animator, "
-                        + "Rigidbody, or chassis collider.";
+                        + "Rigidbody, chassis collider, or wheel physics.";
                     return false;
                 }
 
                 float chassisBottomOffset = chassis.center.y - chassis.size.y * 0.5f;
-                if (Mathf.Abs(chassisBottomOffset) > 0.01f)
+                if (chassisBottomOffset < 0.18f)
                 {
-                    message = $"Chassis contact plane is {chassisBottomOffset:F3} m away "
-                        + "from the visible wheel plane, so the car would float.";
+                    message = $"Chassis bottom is only {chassisBottomOffset:F3} m above "
+                        + "the wheel plane and may drag on the road.";
                     return false;
                 }
                 if (chassis.sharedMaterial == null
@@ -109,9 +115,36 @@ namespace ObliteratusAI.EditorTools
                     message = "The arcade chassis requires its zero-friction physics material.";
                     return false;
                 }
+                if (wheelPhysics.ConfiguredWheelCount != 4)
+                {
+                    message = $"Expected four WheelColliders, found "
+                        + $"{wheelPhysics.ConfiguredWheelCount}.";
+                    return false;
+                }
+
+                float minimumWheelContactOffset = float.PositiveInfinity;
+                float maximumWheelContactError = 0f;
+                foreach (WheelCollider wheel in wheelPhysics.WheelColliders)
+                {
+                    Vector3 localPosition = vehicle.transform.InverseTransformPoint(
+                        wheel.transform.position);
+                    float contactOffset = localPosition.y + wheel.center.y - wheel.radius;
+                    minimumWheelContactOffset = Mathf.Min(
+                        minimumWheelContactOffset,
+                        contactOffset);
+                    maximumWheelContactError = Mathf.Max(
+                        maximumWheelContactError,
+                        Mathf.Abs(contactOffset));
+                }
+                if (maximumWheelContactError > 0.12f)
+                {
+                    message = $"Wheel contact alignment error is "
+                        + $"{maximumWheelContactError:F3} m.";
+                    return false;
+                }
 
                 vehicle.transform.SetPositionAndRotation(
-                    new Vector3(0f, -chassisBottomOffset + 0.002f, 0f),
+                    new Vector3(0f, -minimumWheelContactOffset + 0.02f, 0f),
                     Quaternion.identity);
                 body.position = vehicle.transform.position;
                 body.rotation = vehicle.transform.rotation;
@@ -124,9 +157,15 @@ namespace ObliteratusAI.EditorTools
                 Physics.SyncTransforms();
                 body.WakeUp();
 
-                for (int i = 0; i < 12; i++)
+                for (int i = 0; i < 100; i++)
                 {
                     Physics.Simulate(Step);
+                }
+                if (wheelPhysics.GroundedWheelCount < 2)
+                {
+                    message = $"Wheel suspension did not settle onto the road: grounded="
+                        + $"{wheelPhysics.GroundedWheelCount}/4, position={body.position}.";
+                    return false;
                 }
 
                 controller.SetControlsEnabled(true);
@@ -172,9 +211,10 @@ namespace ObliteratusAI.EditorTools
                     return false;
                 }
 
-                message = $"ground contact offset={chassisBottomOffset:F3} m, "
+                message = $"wheel contact error={maximumWheelContactError:F3} m, "
                     + $"forward={forwardSpeed:F1} m/s, reverse={reverseSpeed:F1} m/s, "
-                    + "four wheels spinning with front-wheel steering.";
+                    + $"grounded={wheelPhysics.GroundedWheelCount}/4, "
+                    + "AFRC wheels spinning with WheelCollider front steering.";
                 return true;
             }
             catch (System.Exception exception)

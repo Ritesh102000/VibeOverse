@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Stylized_Traffic_CarA
   m_EditorClassIdentifier: 
   visualPrefab: {fileID: 4184223019536696543, guid: e8f991a3a1ad04917963db338f8f5346, type: 3}
-  length: 4.3
+  length: 4.8
   halfWidth: 1.02
   halfHeight: 0.95
   minCruiseSpeed: 8.5
   maxCruiseSpeed: 13.5
-  tintable: 1
+  tintable: 0

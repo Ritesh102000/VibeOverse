@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Stylized_Traffic_CarB
   m_EditorClassIdentifier: 
   visualPrefab: {fileID: 9120621207954455253, guid: 8d56bb5500be8471ea372dd8cdaabe24, type: 3}
-  length: 4.3
+  length: 4.9
   halfWidth: 1.02
   halfHeight: 0.95
   minCruiseSpeed: 8.5
   maxCruiseSpeed: 13.5
-  tintable: 1
+  tintable: 0

@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/9c34b364-0584-42ed-af5b-43f5e34e1aa1/
+License: BlenderKit Royalty Free
+Asset: Air Duct Vent
+File type: gltf

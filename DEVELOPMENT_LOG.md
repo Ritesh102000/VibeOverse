@@ -1215,3 +1215,768 @@ Validation:
   forward speed, `-7.3 m/s` reverse speed, four spinning wheels, and front-wheel
   steering. Unity completed the final C# build without compiler errors.
 - Verification was code- and log-based; no screenshots or image tests were run.
+
+## 2026-07-17 - AFRC Player Car With Prometeo WheelCollider Physics
+
+Status: **Generated, validated, and deterministic smoke suite passed**
+
+Asset intake (documented in `Assets/ThirdParty/Mena/*/SOURCE.md`):
+
+- Imported Mena's ARCADE: Free Racing Car FBX, five color atlases, and the
+  emission atlas into `Assets/ThirdParty/Mena/ArcadeFreeRacingCar`. Demo
+  scenes, road mesh, skyboxes, and built-in-pipeline materials were not
+  retained.
+- Retained Mena's original `PrometeoCarController.cs`, `PrometeoTouchInput.cs`,
+  and the 31-page documentation as attributed reference source only. The
+  original scripts read the legacy Input Manager directly, so they are never
+  attached to the player car.
+
+Player car replacement:
+
+- `AfrcPlayerCarAssetBuilder` converts the raw FBX into the project-owned
+  `AFRC_PlayerCarVisual` prefab: URP body and emission materials, 2.05 m
+  normalized width, ground-plane alignment, and four `WheelPivot_*` transforms
+  extracted from the model's independent wheel meshes.
+- `StylizedCityAssetBuilder.EnsurePlayerCarVisual` now prefers the AFRC build
+  and keeps the KayKit sedan as fallback when the source FBX is missing.
+- `PrometeoWheelVehiclePhysics` is the project-owned WheelCollider backend
+  following Prometeo's architecture: front steering with slew-limited angle,
+  speed-scaled motor torque, service and coast braking, handbrake with reduced
+  rear grip, and grounded downforce. `ArcadeVehicleController` keeps input,
+  enter/exit, and the deterministic test hooks, and delegates drive to the
+  wheel backend when configured.
+- The sandbox builder raises the chassis box above the wheel contact plane
+  (bottom at 0.26 m) so the four WheelColliders own road contact, and rebuilds
+  the vehicle definition for the heavier WheelCollider drive (22 m/s top
+  speed, 11.5 m/s^2 acceleration).
+
+Fix during validation:
+
+- `PrometeoWheelVehiclePhysics.ConfiguredWheelCount` and `WheelColliders` now
+  lazily initialize from the serialized wheel references. The static validator
+  reads them in Edit Mode before `Awake` runs, so the first smoke run reported
+  zero configured wheels on a correctly built prefab.
+
+Verification:
+
+- [x] `Build Stylized City Sandbox` ran headless (batch mode,
+  `-executeMethod`) and compiled all assemblies without C# errors while
+  generating `AFRC_PlayerCarVisual.prefab` and both AFRC materials.
+- [x] `Run Stylized City Smoke Test` passed headless: 24 configured traffic
+  cars, 28 pedestrians, 1,650 trees, 1,400 bushes, 260 rocks, 76,000 instanced
+  cover placements, 70.9 m terrain relief, and the parked AFRC player car at
+  `y=0.052` with four wheel pivots and zero wheel-contact error.
+- [x] The scripted vehicle physics test passed on the generated prefab:
+  4/4 wheels grounded after settling, 6.3 m/s forward after 1.4 s, -4.9 m/s
+  reverse with visible front steer, and wheel spin over 90 degrees in both
+  directions.
+- [ ] Hands-on play test of the AFRC car's feel (steering weight, handbrake
+  drift, collision response against traffic) remains a manual editor check.
+
+## 2026-07-17 - Vibecoding Plot, Terminal, Dome, And Traffic Fleet Swap
+
+Status: **Implemented and compile-checked; scene regeneration pending in the
+open editor**
+
+Vibecoding plot (former construction site, block 10):
+
+- Removed the generated construction site from `LegacyCityPortBuilder` and
+  the stylized restyle pass. The block is now the reserved vibecoding plot:
+  the dome building extracted from VertaScan's "Multiple Building Props"
+  (CC-BY-4.0, eight glTF nodes, about 404k vertices) stands at the plot
+  center, with Vaportrash's "Industrial Terminal" (CC-BY-4.0, 10.8k
+  vertices, normalized to 1.55 m) 19 m west as the single access point.
+- `VacantLotInteractable` (new, Runtime/Interactions) shows
+  "E  Access plot terminal" through the standard `PlayerInteractor` flow;
+  `Interact` is a deliberate no-op until the workspace-link feature lands.
+  Interaction evolved across iterations: block-wide trigger, then inset
+  trigger, then device-anchored discovery.
+- Collision hugs the visible geometry: non-convex static MeshColliders per
+  dome chunk, convex hulls on the terminal (ClosestPoint-compatible for
+  the interactor). No primitive approximations remain on the plot.
+- `VIBECODING_FEATURE.md` (repo docs) specs the full feature this plot
+  serves: workspace folder linking, in-world reading, agent dispatch.
+
+NPC traffic fleet:
+
+- Replaced the ITHappy/KayKit traffic visuals with four cars extracted by
+  node name from NextLevelModels' "Different Cars Pack" (CC-BY-4.0):
+  Audi_2022, Fortuner_2023, Police_Car_1_1, and Mustang_Gt (7.5k-25.2k
+  vertices each; the pack's 45k-91k models were deliberately skipped).
+  Definitions are non-tintable to preserve the real paint textures.
+- `TrafficAssetBuilder` gained a pack-node entry point and a rewritten
+  wheel-pivot pass: renderer-bearing wheel meshes are clustered by
+  position (tyre + alloy share a pivot), grouping containers are ignored,
+  and steering wheels are excluded by name.
+- Cleanup with reference verification: deleted the orphaned construction
+  materials, the Van/Pod stylized prefabs and definitions, and the four
+  retired car FBXs (`Car_06`, `Van`, `Futuristic_Car_1`, `car_taxi`);
+  updated both vendor SOURCE.md retention lists. `car_sedan.fbx` stays as
+  the player-car fallback.
+
+Verification:
+
+- [x] Both assemblies compiled cleanly via Unity's bundled Roslyn after
+  every step (editor held the project lock all session).
+- [ ] `Build Stylized City Sandbox` regeneration and the smoke suite must
+  run after the editor imports the three new GLB packs; until then the
+  saved scene references the deleted Van/Pod assets and shows missing
+  references.
+- [x] Play test confirmed the pack cars are authored facing -Z (traffic
+  drove backwards); `BuildPackVehicleVisual` now passes `flipForward` and
+  the next rebuild orients them correctly.
+- [ ] Manual checks after rebuild: dome and terminal placement/scale on
+  the plot, forward driving after the flip, wheel spin on all four new
+  cars, and the CC-BY credits obligations (three Sketchfab attributions
+  recorded in the SOURCE.md files).
+
+## 2026-07-17 - Plot Terminal Workspace Screen Shell
+
+Status: **Implemented and compile-checked; manual play check pending**
+
+- Added the workspace screen (Runtime/UI, the folder's first modules) and,
+  after a first flat draft read as cheap, redesigned it as a modular
+  agentic-IDE layout in three files: `WorkspaceTheme` (deep neutral canvas,
+  one indigo accent, monospace code font via OS Menlo/Monaco, bordered
+  card helper), `WorkspacePanels` (`IWorkspacePanel` + Explorer with
+  stubbed "Link Folder…", a code editor pane with a syntax-tinted welcome
+  buffer and line-number gutter, an Agent side panel with a task input and
+  Dispatch stub, and a Terminal/Tasks console with working tab switching),
+  and `ProjectWorkspaceScreen` (icon rail, command-palette pill, status
+  bar with notice API, layout composition). New features land as new
+  panel implementations. It is the visual shell for the planned
+  VS Code-like flow (open a project/directory, create, view, and edit
+  files in-game) from `VIBECODING_FEATURE.md`.
+- `VacantLotInteractable.Interact` is no longer a no-op: pressing E at the
+  plot terminal opens the screen. Get-or-add keeps previously generated
+  scenes working without a rebuild; the builder now also wires the
+  component explicitly.
+- While open, the screen disables `PlayerMotor`, `PlayerInteractor`, and
+  `ThirdPersonCamera` (which also parks the camera's Escape cursor toggle,
+  avoiding a double-handling conflict), unlocks the cursor, and restores
+  everything on close (Escape or the ✕ button).
+- The project runs the new Input System only (`activeInputHandler: 1`),
+  where IMGUI gets no mouse events, so button clicks are resolved manually
+  from `Mouse.current` positions converted into GUI space.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Manual check: E at the terminal opens the screen, movement/camera
+  freeze, Open Folder shows the status hint, Escape and ✕ both close and
+  restore control.
+
+## 2026-07-17 - Workspace Editor: Real Folder Linking, Browsing, Editing
+
+Status: **Implemented and compile-checked; manual play check pending**
+
+The workspace screen's Explorer and editor panels are now functional —
+the P1 "workspace mirror" slice of `VIBECODING_FEATURE.md`, delivered
+through the terminal screen instead of world buildings first:
+
+- `WorkspaceLink` (Runtime/Save): persists the linked folder to
+  `workspace.json` in `Application.persistentDataPath`; restored on the
+  next screen open, invalidated when the folder disappears.
+- `WorkspaceIO` (Runtime/Workspace): all file-system access behind the
+  spec's security rules — native macOS folder picker via osascript,
+  every path confined to the linked root, no delete operation exists,
+  256 KB / 6,000-line caps, and binary files refused via null-byte sniff.
+- `WorkspaceSession` + `OpenDocument` (Runtime/Workspace): open-buffer
+  model with caret/edit operations (insert, newline, backspace, delete,
+  arrows, home/end, click-to-caret) and dirty tracking.
+- Explorer panel: lazy directory tree with expand/collapse, noise-dir
+  filtering (node_modules, Library, .git, …), scroll, refresh, and
+  "+ File" / "+ Folder" creation via an inline name prompt (Enter
+  confirms, Escape cancels before it closes the screen).
+- Editor panel: up to 8 tabs with dirty dots and confirm-to-discard
+  close, monospace rendering with line numbers, blinking caret,
+  caret-following scroll, Cmd/Ctrl+S save, and Cmd/Ctrl+V paste. File
+  content renders without rich text so markup-like source displays
+  literally.
+- Input plumbing: typed text via `Keyboard.onTextInput`, manual key
+  auto-repeat for editing keys, chord detection, and scroll routing —
+  required because IMGUI receives no input under Input System-only mode.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Manual play check: link a folder at the terminal, browse, open,
+  type, save, create files/folders; verify Escape ordering (prompt →
+  screen) and that the osascript dialog appears above a windowed game.
+
+## 2026-07-17 - Workspace Editor Feel Pass: Backspace Fix, Fullscreen, Undo
+
+Status: **Implemented and compile-checked; manual play check pending**
+
+- Root-caused the reported "backspace doesn't delete" bug: on macOS the
+  backspace key also arrives through `Keyboard.onTextInput` as DEL
+  (0x7F), which passed the `>= ' '` printable filter and re-inserted an
+  invisible glyph right where the key handler had deleted — the line
+  never got shorter. `IsPrintable` now excludes DEL in both the editor
+  buffer and the explorer's name prompt.
+- The screen is now true fullscreen, and while it is open the world
+  camera is disabled and `Time.timeScale` is zeroed (both restored on
+  close) — nothing renders or simulates behind the editor, keeping it
+  smooth. All editor UI timing already used unscaled time.
+- Editor feel: grouped snapshot undo/redo (Cmd/Ctrl+Z, Shift+Z or Y,
+  120 steps, typing bursts undo as one), auto-indent on Enter,
+  current-line highlight in text and gutter, horizontal caret-follow
+  scrolling for long lines (gutter masks scrolled text), PageUp/Down,
+  and Cmd/Ctrl+W tab close with the same discard confirmation.
+- Prompt safety: the create-name prompt is accent-bordered and any click
+  outside it cancels it, so it can no longer silently swallow editor
+  input.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Manual play check: backspace visibly deletes, undo/redo, indent
+  carry, long-line horizontal follow, fullscreen pause/restore on close.
+
+## 2026-07-17 - Run Support (R1) Plus Editor Completeness Pass
+
+Status: **Implemented and compile-checked; manual play check pending**
+
+Run support, per `WORKSPACE_RUN_PLAN.md` R1:
+
+- `WorkspaceProcessRunner` (Runtime/Workspace): the single child-process
+  owner — argument-array commands (never shell strings), UTF-8
+  stdout/stderr streamed through a concurrent queue into a 2,000-line
+  ring buffer, exit code + duration reporting, Kill, 20-run history, and
+  Shutdown on destroy so play-mode exit and domain reloads never orphan
+  children. Deliberately generic so agent dispatch (`claude -p`) reuses
+  it in R4.
+- `RunnerRegistry`: extension → runner for python3/python, node,
+  /bin/zsh, and `go run`; executables resolve once through a login shell
+  (`zsh -l -c "command -v …"`) because Finder-launched builds get a
+  minimal PATH; missing runtimes produce a clear install hint.
+- Editor gained ▶ Run (tab bar) and Cmd/Ctrl+R: auto-saves, resolves the
+  runner, starts the process with the linked root as cwd, focuses the
+  terminal. ConsolePanel became a live terminal: severity-tinted lines
+  (stderr red, system muted), auto-scroll that disengages while
+  scrolled up, Kill/Clear buttons, and a TASKS tab run history.
+
+Editor completeness (the previously logged gaps):
+
+- Selection: shift+arrows/Home/End/PageUp/Down extend, mouse drag
+  selects, Cmd/Ctrl+A selects all; typing/paste replace the selection,
+  backspace/delete remove it; Cmd/Ctrl+C copies (whole line when
+  nothing is selected, VS Code style) and Cmd/Ctrl+X cuts.
+- Find-in-file: Cmd/Ctrl+F opens a find bar (prefilled from a
+  single-line selection), Enter/Shift+Enter jump next/previous with
+  wrap-around and select the match, live occurrence count, Esc or ✕ or
+  clicking the text closes it. Escape now cascades find bar → name
+  prompt → screen close.
+- Syntax highlighting on real files: a line-local tokenizer
+  (`SyntaxHighlighter`) for C#, JS/TS, Python, Go, C/C++, shell, Rust,
+  Java, and JSON draws keywords/strings/comments/numbers/calls as
+  separately positioned monospace labels — no rich text, so file
+  content can never be misparsed as markup. Tokens cache per line
+  string. Block comments are approximated line-locally (documented
+  trade-off).
+- Panels were split into per-module files (`CodeEditorPanel`,
+  `ConsolePanel`) as they grew.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Manual play check: run a .py/.js/.sh/.go file and watch live
+  output, Kill an infinite loop, drag-select/copy/cut/paste, find with
+  wrap, highlighting on a real source file, and PATH resolution from a
+  Finder-launched standalone build.
+
+## 2026-07-17 - Workspace HiDPI Scaling
+
+Status: **Implemented and compile-checked**
+
+- Play-test screenshot showed the workspace text unreadably small on the
+  Retina display: IMGUI draws in physical pixels, so 12 px fonts render
+  at half their intended visual size on a 2x panel.
+- The whole screen now renders through a `GUI.matrix` scale derived from
+  `Screen.dpi` (about 2x on Retina, clamped 1-2.75, height-based
+  fallback when dpi reports 0). Pointer input converts into the same
+  logical space, so all existing rect-based hit testing works unchanged.
+- Cmd/Ctrl+= and Cmd/Ctrl+- zoom the UI in 0.1 steps like a real
+  editor; the chosen scale persists via PlayerPrefs
+  (`workspace.uiScale`).
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+
+## 2026-07-17 - Workspace Menu Bar
+
+Status: **Implemented and compile-checked**
+
+- Added a VS Code-style menu bar to the workspace header: File, Edit,
+  Selection, View, Go, Run, Terminal, Window, Help — every item wired to
+  existing functionality. Menu items that mirror keyboard chords fire
+  the same chord flags through the input pipeline, so behavior (save
+  notices, close-tab confirmation, find prefill) is identical either
+  way; the rest call panel methods directly (create file/folder, link,
+  refresh, focus terminal/tasks, kill, clear, zoom, tab cycling, go to
+  start/end, select line).
+- Dropdown interaction resolves in the Update input phase before panels
+  handle clicks, so menu clicks can never fall through to widgets
+  underneath; hovering another title while a menu is open switches
+  menus, and any click closes the dropdown.
+- Help > Keyboard Shortcuts opens a reference overlay; Escape now
+  cascades overlay → menu → find → prompt → editor close. The header
+  pill shows the linked workspace name.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+
+## 2026-07-17 - Editor Review Execution: Correctness, Feel, Flexibility
+
+Status: **Passes 1-3 of WORKSPACE_EDITOR_REVIEW.md implemented and
+compile-checked; passes 4-5 (navigation, thesis) remain**
+
+Pass 1 — correctness (review C1-C4):
+
+- Files keep their own line-ending style: CRLF is detected on load and
+  reproduced on save, so opening a CRLF repo file no longer rewrites
+  every line ending. Trailing-newline presence was already preserved by
+  the split/join representation.
+- External-change guard: the active document polls its mtime every 2 s.
+  Clean buffers silently reload with a notice; dirty buffers warn once;
+  saving over an externally changed file refuses once and overwrites
+  only on a repeated save within 5 s. Built explicitly for the future
+  agent-edits-while-open scenario.
+- Tab-aware rendering: tabs expand to 4-column stops at display time
+  with buffer↔display column maps, so caret, click, and selection stay
+  aligned in files that contain tabs (Makefiles, Go). Wide CJK glyph
+  drift remains a documented approximation.
+- Vertical caret movement now remembers the desired column.
+
+Pass 2 — feel:
+
+- Word ops (⌥←/→, ⌥⌫), double-click word select, triple-click line
+  select; ⌘/ comment toggle driven by the highlighter's language data;
+  line ops (⌥↑/↓ move, ⌘⇧K delete, ⌘Enter insert below with indent);
+  ⌃G go-to-line popover; ⌘H find-and-replace (Tab switches fields,
+  Replace/All buttons, case-insensitive) on top of the existing find;
+  bracket/quote auto-close with skip-over typing; draggable scrollbars
+  on the editor, explorer tree, and terminal.
+
+Pass 3 — flexibility:
+
+- Panel splitters: dragging the gaps resizes explorer/agent/console
+  within clamps; sizes persist (PlayerPrefs).
+- Collapsible panels: ⌘B explorer, ⌘J console, rail icons are now live
+  visibility toggles (explorer/agent/console; ⚙ reserved), View menu
+  gained the same toggles; layout reflows around hidden panels.
+- Session restore: open tabs and the active tab persist in
+  workspace.json and reopen with the workspace.
+- Tab strip shrinks tabs to fit (88-152 px) and the document cap rose
+  to 12.
+
+Deferred from the review (honest): settings card (autosave, tab width),
+inactive-tab close buttons and drag reorder, bracket-match highlight.
+Passes 4-5 (Quick Open, global search, context menus with rename;
+interactive terminal, git badges + diff viewer, agent dispatch) are the
+next work.
+
+- [x] Both assemblies compiled via Unity's bundled Roslyn after each
+  pass.
+- [ ] Manual play check across all three passes: CRLF round-trip,
+  external edit reload/overwrite guard, tabs in a Makefile, word/line
+  ops, replace-all, splitter drag + persistence, ⌘B/⌘J, session
+  restore of open tabs.
+
+## 2026-07-18 - Workspace Run R2: Compiled Languages
+
+Status: **Implemented and compile-checked; validator run pending in the
+open editor**
+
+- `WorkspaceProcessRunner` now runs multi-stage jobs: a `ProcessStage[]`
+  chains under one job, each stage starting only when the previous one
+  exited 0; a failed stage prints "stage failed — remaining stages
+  skipped" and finishes the job with that exit code. Kill clears queued
+  stages. The old single-stage `Start` remains as a wrapper, so the
+  shell console and agent runner call sites are untouched.
+- `RunnerRegistry` gained compiled languages — C (clang), C++ (clang++,
+  C++17), Rust (rustc), Java (javac then `java -cp` from the cache
+  directory) — plus Ruby/Lua/PHP interpreters. `TryCreateStages` builds
+  the stages with token substitution ({file}/{out}/{outdir}/{stem});
+  artifacts live in `Application.temporaryCachePath/WorkspaceRuns`,
+  never in the workspace. Missing toolchains produce actionable hints
+  ("xcode-select --install", rustup, brew openjdk).
+- `TriggerRun` uses the staged path and reports "Compiling …" for
+  two-stage runs.
+- Added `WorkspaceRunValidator` (edit mode, menu `OBLITERATUS AI/
+  Validation/Run Workspace Process Test`): asserts streaming and exit
+  codes with /bin/echo, two-stage chaining, fail-skip ordering, and
+  kill-clears-queue using only system binaries — no language toolchains
+  required, per the plan's R1/R2 validation strategy.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Run the process validator from the editor menu; then a hands-on
+  check: run a .c file (compile error → fix → run) and a .java file.
+
+## 2026-07-18 - Source Control Panel And Venv Support
+
+Status: **Implemented and compile-checked; manual play check pending**
+
+- Run path now honors Python virtual environments: `RunnerRegistry`
+  checks the linked folder for `.venv`/`venv` interpreter binaries
+  before falling back to the global one (running the venv's python IS
+  activation for import resolution). The persistent TERMINAL shell
+  already supported manual `source .venv/bin/activate`.
+- VS Code-style SOURCE CONTROL view in the left slot: the rail's new ⎇
+  icon switches between Explorer and Source Control (clicking the
+  active view collapses the slot; choice persists). The panel shows the
+  branch, a commit-message box, Commit and Stage All, and the change
+  list split into STAGED CHANGES / CHANGES with per-file +/− and
+  click-to-open. Status bar shows `⎇ branch • N` change count.
+- `WorkspaceGit` gained the player-initiated verbs — stage, unstage,
+  stage-all, commit (sanitized single-line message) — plus branch and
+  detailed porcelain entries, and now surfaces git's stderr so commit
+  failures (e.g. missing identity) show real messages. Deliberately
+  absent: discard, checkout, reset, push — nothing destructive exists.
+- Fixed a latent input bug found during integration: the editor never
+  checked the terminal/agent focus flags, so typing into those inputs
+  also typed into the open document. The screen now clears typed text
+  and editing keys for the editor whenever any input row has focus.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Manual play check: stage/unstage/commit on a test repo, branch in
+  status bar, focus routing (terminal typing must not edit the file).
+
+## 2026-07-18 - Terminal Hardening Pass (Review Fixes)
+
+Status: **Implemented and compile-checked; validator + play check pending**
+
+Fixes from the terminal review, all confirmed valid:
+
+- Process runner streams rewritten: character-wise background readers
+  replace BeginOutputReadLine, so partial lines (prompts with no
+  newline) appear while the process runs, carriage returns overwrite
+  the current line (progress bars update live), ANSI/OSC escapes and
+  BEL are stripped, and tabs render as spaces.
+- Kill now signals the whole descendant tree (pgrep -P walk, deepest
+  first) so `npm run dev`-style wrappers cannot orphan children. Added
+  Interrupt (SIGINT to the tree, job continues) and CloseInput (EOF).
+- OUTPUT jobs can receive stdin: the input row appears on the OUTPUT
+  tab while a run is live and writes to the job (fixes interactive
+  Python/C/Java runs hanging invisibly).
+- Terminal input row: caret editing (arrows/Home/End/Delete), command
+  history (Up/Down with draft preservation), terminal-style multiline
+  paste (complete lines submit, fragment stays), Ctrl+C interrupt,
+  Ctrl+D EOF, Ctrl+L clear.
+- Shell starts as a login shell (-l -s) so TERMINAL sees the same PATH
+  as the runner probe (Homebrew tools now work in both).
+- Trust gate: the terminal — the one surface not confined to the linked
+  folder — requires an explicit per-workspace "Trust Workspace &
+  Enable" before executing anything; consent persists per root. This is
+  the boundary agent-driven commands will also respect.
+- Fixed the tab mix-up: FocusOutput (runs) vs FocusShell (terminal);
+  the Show Terminal menu now opens TERMINAL, ▶ Run opens OUTPUT.
+  Added a "⟳ New" session restart button.
+- Validator extended: stdin round-trip via /bin/cat + EOF exit,
+  partial-line visibility while running, and descendant reaping after
+  kill (unique sleep marker + pgrep) alongside the existing chain/kill
+  checks.
+
+Still open (documented, not silently ignored): no PTY — so no tab
+completion, no shell prompt, no vim/top/ssh, no signals beyond
+INT/KILL, no terminal resize; no ANSI color rendering (stripped, not
+mapped); pipe-order between stdout/stderr is approximate; single shell
+session (no splits/profiles); no output selection/copy or clickable
+links. A real PTY needs native openpty + a VT parser — its own project.
+
+## 2026-07-18 - Codex In The Editor (Multi-Agent Provider)
+
+Status: **Implemented and compile-checked; needs a CLI installed to run**
+
+- Added `AgentRegistry` (Runtime/Workspace): a provider table for coding
+  agent CLIs — Codex (`codex exec "<prompt>"`, default) and Claude Code
+  (`claude -p "<prompt>" --output-format text`) — each resolved through
+  the login shell like RunnerRegistry, with install hints. Adding a new
+  agent is one table entry.
+- AGENT panel now has a provider dropdown in its header; the choice
+  persists (PlayerPrefs). Dispatch builds the command from the selected
+  provider instead of the hardcoded `claude`, and the confirm prompt
+  names the provider and warns it can modify files. The existing
+  two-click confirmation and single-job guard are unchanged.
+- The agent still runs on the shared `WorkspaceProcessRunner`, so it
+  inherits this session's terminal hardening (descendant-tree kill,
+  partial-line streaming, ANSI stripping) for free.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] To actually run: install a provider CLI (`npm i -g @openai/codex`
+  or `@anthropic-ai/claude-code`) and authenticate it in a normal
+  terminal first; neither is on this machine yet. Then: pick provider,
+  type a task, Dispatch twice, watch the transcript, and confirm tree
+  badges/diffs update via the existing onJobFinished refresh.
+
+## 2026-07-18 - In-Game Agent Sign-In And Settings Panel
+
+Status: **Implemented and compile-checked; needs an installed CLI to
+exercise end-to-end**
+
+- The ⚙ rail icon now opens a real SETTINGS view in the left slot
+  (third leftMode alongside Explorer and Source Control). Its AGENT
+  SIGN-IN section shows install and auth state per provider with a
+  6-second probe cadence.
+- Sign In button runs the provider's browser OAuth flow (`codex login`
+  opens the browser and waits on a localhost callback — works from
+  redirected pipes) with output streaming into OUTPUT. Claude Code's
+  login wizard is TTY-only, so its in-game path is the API key.
+- API Key… opens a masked inline field (paste-friendly); Enter stores
+  the key in the macOS Keychain via /usr/bin/security under
+  `obliteratus.agent.<id>.apikey`. Keys never touch project files,
+  saves, PlayerPrefs, or logs; Clear Key deletes from the Keychain.
+  Known prototype limitation (commented in code): the secret transits
+  the `security` argv briefly, visible to local `ps`; a native Keychain
+  binding replaces this before any release.
+- `WorkspaceProcessRunner` stages accept environment overlays; agent
+  dispatch loads the stored key and injects it as OPENAI_API_KEY /
+  ANTHROPIC_API_KEY. No key stored → the CLI's own browser auth is
+  used. Auth state detection also checks the CLIs' own marker files
+  (~/.codex/auth.json, ~/.claude/.credentials.json).
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] End-to-end check needs a CLI installed: Settings → Sign In (or
+  paste key) → AGENT dispatch works without any terminal setup.
+
+## 2026-07-18 - Seamless Agent Resolution (VS Code-Style)
+
+Status: **Implemented and compile-checked; this Mac should now show
+Codex installed + signed in with zero setup**
+
+- Root cause of "codex not found": VS Code is seamless because its
+  Codex extension bundles the CLI binary inside the extension folder —
+  there is no system install. The game now does the same discovery:
+  agent binaries resolve in three tiers — (1) the game's own
+  npm-managed install under persistentDataPath/agents, (2) binaries
+  bundled by editor extensions (globs over ~/.vscode, ~/.vscode-
+  insiders, and ~/.cursor for openai.chatgpt-*/bin/macos-aarch64/codex,
+  newest version first), (3) the login-shell PATH.
+- On this machine tier 2 hits: the installed VS Code Codex extension's
+  bundled binary, and ~/.codex/auth.json already exists from extension
+  sign-in — the CLI shares that auth, so dispatch should work with no
+  setup at all.
+- Settings gained a one-click Install for machines with nothing: `npm
+  install --prefix <managed> <package>` streamed into OUTPUT, no sudo,
+  no global pollution; needs Node.js and says so otherwise.
+- [x] Both assemblies compiled via Unity's bundled Roslyn.
+- [ ] Play check: Settings should show Codex installed/signed-in via
+  the extension binary; dispatch a small task end-to-end. Caveat noted:
+  the bundled-binary path assumes the extension's CLI behaves like the
+  standalone one (it is the same binary upstream); the managed npm
+  install is the fallback if it ever diverges.
+
+## 2026-07-18 - Live Codex Verification, Stdin Hang Fix, Dispatch Options
+
+Status: **Verified live outside Unity; two fixes shipped from findings**
+
+- End-to-end shell verification of the exact machinery the game invokes:
+  the VS Code extension's bundled `codex` binary runs (codex-cli
+  0.144.5), auth carries over ("Logged in using ChatGPT" — no in-game
+  sign-in needed on this machine), and `codex exec` completed a real
+  file-creation task in a scratch folder. Two findings became fixes:
+- Finding 1 (user hit it live in-game): dispatch hung at "Reading
+  additional input from stdin…". codex treats a piped-open stdin as
+  pending extra instructions and blocks until EOF; the shell test
+  worked only because bash closes stdin. Fix: the agent panel closes
+  the process's stdin immediately after dispatch.
+- Finding 2: codex's default sandbox is read-only and rejected the file
+  write. Dispatch access is now a player option instead of a hardcoded
+  flag.
+- Added per-dispatch options to the AGENT panel (persisted per
+  provider): model (codex: gpt-5.2-codex/5.1/5.1-mini; claude:
+  opus/sonnet/haiku; "default" sends no flag), reasoning effort
+  (codex `-c model_reasoning_effort`), and access — read-only /
+  workspace (default; codex `--sandbox workspace-write`, claude
+  `--permission-mode acceptEdits`) / full access (codex
+  `danger-full-access`, claude `--dangerously-skip-permissions`, with
+  a warning notice when selected). Also fixed the AGENT header status
+  label overlapping the card title.
+- [x] Both assemblies compiled; live CLI behavior verified from shell.
+- [ ] In-game recheck after recompile: kill the stuck job, re-enter
+  play, dispatch again — should stream and finish; options row visible
+  above the task input.
+
+## 2026-07-18 - Embedded Codex Deprecated-Model And Memory Fix
+
+Status: **Implemented and compile-checked; in-game verification pending**
+
+- Root-caused the first completed in-game dispatch failure from its live
+  transcript: the panel explicitly selected `gpt-5.2-codex`, which is
+  deprecated for ChatGPT-authenticated Codex, and the inherited memory
+  generation hook then failed with an HTTP 400 after the turn.
+- Replaced the stale Codex model choices with `gpt-5.6-sol`,
+  `gpt-5.6-terra`, and `gpt-5.6-luna`; `default` still sends no model
+  override and follows the player's shared Codex configuration. Existing
+  saved model index 1 now maps to Sol instead of the retired model.
+- Embedded Codex jobs now use `--ephemeral` and disable only memory
+  generation for that one process. They still inherit normal Codex auth,
+  instructions, MCP configuration, and existing memory context.
+- Added a per-stage stdin redirection policy to `WorkspaceProcessRunner`.
+  Agent dispatch starts with stdin unredirected, removing the race where
+  Codex first saw an open pipe and printed "Reading additional input from
+  stdin…" before the panel closed it. Terminal and Run File stages retain
+  redirected stdin by default.
+- [x] Unity 6000.0.79f1's bundled Roslyn compiled the runtime assembly with
+  zero errors.
+- [x] Live read-only smoke test against the same VS Code-bundled Codex CLI
+  completed on `gpt-5.6-sol`, returned `EMBEDDED_CODEX_OK`, exited 0, and
+  produced no memory-write failure.
+- [ ] Exit and re-enter Play Mode so Unity reloads the changed scripts, then
+  dispatch once from the AGENT panel against a disposable task.
+
+## 2026-07-18 - Workspace Scrolling Usability Pass
+
+Status: **Implemented and compile-checked; hands-on trackpad check pending**
+
+- Replaced six duplicated raw-scroll multipliers with one normalized scroll
+  path shared by Explorer, source control, editor text, Finder results,
+  terminal/output, and Agent transcript. It distinguishes conventional
+  120-unit mouse-wheel notches from the smaller continuous deltas produced by
+  macOS trackpads, caps pathological one-frame jumps, and consumes scroll at
+  the topmost hovered surface so overlays do not move content underneath.
+- Enlarged every scrollbar's interactive width to 14 logical pixels while
+  retaining a restrained 6-pixel visual thumb. Track clicks still move one
+  page; dragging now has a substantially easier target on Retina displays.
+- Agent and terminal live output now use sticky-bottom behavior: scrolling up
+  pauses following, reaching the bottom resumes it, and a `Latest` control
+  appears while detached. Page Up/Page Down work when the pointer is over the
+  transcript and are consumed before the code editor sees them.
+- Clicking the Agent transcript now releases the task-input focus instead of
+  leaving typing accidentally attached to the prompt.
+- Fixed stale hidden-panel routing: collapsed Agent and Terminal panels were
+  still receiving input against their last drawn rectangles despite the
+  surrounding comment claiming otherwise. Hidden panels now release focus and
+  cannot consume scroll or keyboard events; source-control/settings focus is
+  also visibility-scoped.
+- [x] Unity 6000.0.79f1's bundled Roslyn compiled the runtime assembly with
+  zero errors after the pass.
+- [ ] Exit and re-enter Play Mode, then check slow two-finger movement, a fast
+  trackpad flick, mouse-wheel notches if available, scrollbar dragging, and
+  `Latest` recovery during a live Codex response.
+
+## 2026-07-18 - Central Repository Factory Campus Expansion
+
+Status: **Implemented, regenerated, and static-validated**
+
+- Preserved the existing city and expanded only its central cross-axis. The
+  factory plot stays centered at `(37.5, 37.5)` and grows from roughly
+  `64 x 64 m` to `94 x 94 m`; standard corner blocks remain `64 x 64 m`.
+- Increased the complete road-grid footprint from `300 x 300 m` to a compact
+  `330 x 330 m` and the foundation to `340 x 340 m`. This creates usable room
+  for one repository's structures, screens, and dependency pipes without
+  turning routine traversal into an open-world commute.
+- Moved all dependent edge content through shared layout values: road slabs,
+  paint, manholes, streetlights, transit stops, traffic routes/signals,
+  pedestrian paths, player spawn, garage, parked car, traffic garage-clearance
+  zone, terrain plateau, east trail, and authored gateway vegetation.
+- Added a deterministic layout regression test and extended the static scene
+  validator to require the expanded plot and generated foundation dimensions.
+- Regenerated `StylizedCitySandbox.unity` through Unity's existing city builder.
+- [x] Unity runtime and editor assemblies recompiled with zero C# errors.
+- [x] Stylized City Static Test passed: 24 traffic vehicles, 28 pedestrians,
+  all authored and instanced vegetation counts, 70.9 m terrain relief, zero
+  reported cover grounding error, and grounded AFRC player-car wheel physics.
+- [x] Stylized City Smoke Test passed: zero wheel-contact error, all four
+  WheelColliders grounded, AFRC wheels spinning with front steering, forward
+  speed `6.3 m/s`, and reverse speed `-4.9 m/s`.
+- Follow-up visual correction: enlarged blocks were still sharing the original
+  `64 x 64 m` render mesh, leaving light-colored exposed bands around the
+  `94 x 94 m` factory plot. Added reusable slab variants for `64 x 94`,
+  `94 x 64`, and `94 x 94 m` blocks plus matching widened sidewalk meshes, so
+  paver color and tile density now cover every block's real dimensions.
+- Moved the cyan mobility strips from the obsolete world-zero centerline to
+  the factory approach road at `-15 m`. Static validation now checks both the
+  rendered factory mesh dimensions and every mobility-lane offset.
+- [ ] Hands-on Play Mode traversal and visual composition review remain; no
+  screenshot or Play Mode test was run in this pass.
+
+## 2026-07-19 - Isolated CodeFactory Vertical Slice
+
+Status: **Implemented, scene-generated, and focused-test verified**
+
+- Added CodeFactory as an additive subsystem under new `_Project/Code/*/CodeFactory`
+  paths. No existing city builder, city scene, player, traffic, workspace, or
+  agent-panel source file was changed.
+- Added the four schema-version-0 example contracts under
+  `Assets/StreamingAssets/codefactory` and vendored the official YamlDotNet
+  18.1.0 `netstandard2.1` binary for Unity/Mono deserialization.
+- Implemented typed project, policy, theme, and identity data contracts plus
+  validation for schemas, ontology compatibility, workspace identity,
+  references, summaries, registry coverage, paths, and tombstones.
+- Implemented policy-driven collapse, render resolution, traversable-candidate
+  filtering, and first-match traversal. Formula execution is limited to the two
+  schema-version-0 expressions and fails loudly on unknown formulas.
+- Implemented a data-derived API slice manifest. It resolves to 17 entities and
+  6 edges without hardcoding that list. Edge selection uses an immutable active
+  set so context discovered by one edge cannot pull in unrelated later edges.
+- Implemented deterministic ring layout sorted by stable opaque IDs. Collapsed
+  emitted children become attached ports; mixed containers remain expanded;
+  required web/shared context renders at horizon distance.
+- Added a runtime primitive renderer with a futuristic white, graphite, cyan,
+  and amber palette; continuous and dashed Bezier links; candidate confidence
+  labels; packet motion; an interactive route-confirmation gate; in-memory
+  unknown-file classification; and the provider-neutral `IAgentActivitySink`.
+- Added `OBLITERATUS AI > Code Factory` menu commands to validate the contracts
+  and generate the isolated `CodeFactorySlice.unity` scene. The scene reuses the
+  existing stylized player and third-person camera and does not alter the city.
+- Added `CODE_FACTORY_SLICE.md` with build/run instructions, proven behavior,
+  and explicit boundaries for later prefab catalog, write-back, repository
+  scanning, and agent-event integration work.
+- [x] Unity compiled runtime and editor assemblies with zero C# errors.
+- [x] All 9 focused CodeFactory EditMode tests passed, including mutation,
+  determinism, 17/6 manifest, world build, and teardown checks.
+- [x] Full EditMode run: 15 of 16 tests passed. The only failure is unrelated
+  existing work: `CityLayout_ReturnsNextNorthboundAndEastboundStopLines`
+  expects the old `12.9 m` stop distance while the widened street layout now
+  returns `102.9 m`. It was not changed in this pass.
+- [ ] Replace primitive forms with unified prefab variants after the semantic
+  slice is reviewed in Play Mode.
+- [ ] Connect real agent completion/file-change events to
+  `CodeFactoryAgentActivityController`; the sink and path mapping are ready but
+  existing workspace internals were deliberately left untouched.
+
+## 2026-07-19 - Curated CodeFactory Prefab Catalog
+
+Status: **Implemented, generated, scene-integrated, and focused-test verified**
+
+- Curated 10 Molten Maps FBX models as the primary machine, console, door,
+  corridor, floor, light, and screen family; 9 Quaternius FBX models as
+  structural support; and 9 BlenderKit GLBs as pipes, ducts, cables, and
+  control-panel infrastructure. The selected set is about 11 MB instead of
+  importing the complete multi-format downloads.
+- Preserved source ownership and license records under `Assets/ThirdParty`.
+  Unknown-license staged models and duplicate OBJ/GLB/FBX variants were not
+  imported.
+- Decoded the BlenderKit copies from required Draco compression and stripped
+  required WebP materials before Unity import. The wrappers use a project-owned
+  URP material, so this reduced unsupported dependencies without changing the
+  displayed result. All nine portable GLBs pass glTF-Transform validation and
+  import through glTFast; an unused fan candidate remains staged after its
+  portable copy still failed Unity import.
+- Added `CodeFactoryPrefabCatalog`, exact form resolution, a dedicated port
+  prefab, `CodeFactoryPrefabVisual` accent bindings, and primitive fallback for
+  missing catalogs or mappings.
+- Added a deterministic editor builder for composite wrapper prefabs,
+  project-owned URP materials, normalized scales, colliders, label heights, and
+  all 20 current entity-form aliases.
+- Changed entity recoloring from shared-material mutation to
+  `MaterialPropertyBlock`, preventing role or agent activity on one entity from
+  recoloring every prefab that shares its material.
+- Added `CODE_FACTORY_PREFAB_CATALOG.md`, updated slice/audit documentation, and
+  added focused catalog-resolution coverage.
+- [x] Unity imported all selected FBX files and all nine portable BlenderKit
+  GLBs without errors.
+- [x] Catalog generation produced 13 composite wrapper prefabs, 4 URP
+  materials, 20 form mappings, and a dedicated port prefab.
+- [x] Catalog validation passed and `CodeFactorySlice.unity` was rebuilt with
+  the generated catalog assigned.
+- [x] All 11 focused CodeFactory EditMode tests passed, including real catalog
+  asset integration across all 17 visible slice entities with no primitive
+  fallback.
+
+## 2026-07-19 - CodeFactory Route and Label Readability Pass
+
+Status: **Implemented and focused-test verified**
+
+- Replaced the high Bezier dependency arches, which rose as much as seven
+  metres and read as floating rods, with deterministic ground-level service
+  routes.
+- Route endpoints now use imported-model renderer bounds, keeping lines out of
+  the middle of machines and buildings. Ambiguous candidates receive small,
+  consistent lateral branch offsets instead of overlapping paths.
+- Grounded the route-confirmation gate and raised only its confidence label,
+  while keeping moving packets on the service line.
+- Replaced bare world text with compact navy billboard plates, readable light
+  text, and role-colored strips. Label height is now derived from each actual
+  imported visual so signs clear differently sized catalog models.
+- Changed entity placement to builder-local coordinates so a later city plot
+  anchor can move the complete factory without entities returning to world
+  origin.
+- [x] Unity recompiled with zero C# errors.
+- [x] All 13 focused CodeFactory EditMode tests passed, including new route
+  height and label contrast-plate assertions.
+- [x] An 8-second log-only Play Mode smoke run produced no CodeFactory,
+  missing-reference, or runtime exceptions.
+- [ ] Hands-on visual composition review remains; no screenshot or image test
+  was run in accordance with the current testing constraint.

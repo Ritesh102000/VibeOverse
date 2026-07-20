@@ -1,0 +1,183 @@
+# =============================================================
+# IDENTITY REGISTRY
+# Written and re-read by the extension. Commit it.
+#
+# Opaque ids are not automatically stable ids. Stability comes from
+# here: a persistent record that survives rescans, so a building
+# keeps its identity when a file, folder, package or route is
+# renamed. Without this file, ids are just hashes that change
+# whenever the thing they name moves, and the spatial memory the
+# whole product depends on dies on the first refactor.
+#
+# Commit it, or every developer gets different ids, therefore
+# different frozen positions, therefore a different city.
+# =============================================================
+
+schema: codefactory/identity
+schemaVersion: 0
+
+# Must match project.workspaceId or the two files are describing
+# different workspaces and nothing below can be trusted.
+workspaceId: w:18fd20
+
+# -------------------------------------------------------------
+# On each rescan, match candidates in this order, stop at the first
+# hit. Never use a content hash as the id: an ordinary edit would
+# change it and the building would move for no reason. The
+# fingerprint is what a thing IS, not what it currently says.
+# -------------------------------------------------------------
+matching:
+  order:
+    - semanticFingerprint
+    - filesystemIdentity
+    - previousPath
+    - similarity
+    - mintNew
+  similarityThreshold: 0.85
+
+# -------------------------------------------------------------
+# Every unit, node and resource is registered, because any of them
+# can hold a frozen position.
+#
+# Externals are exempt: an external IS its host name, so it has no
+# identity to lose when the repo is refactored.
+#
+# Edges are exempt by derivation, not by omission. An edge id is
+# derived from its two endpoint ids, its type, and the id of the
+# enclosing symbol, all of which are already stable. That keeps two
+# call sites hitting the same endpoint distinguishable without
+# doubling the size of this file. Registering an edge is only
+# needed once somebody annotates or overrides it.
+# -------------------------------------------------------------
+exempt:
+  kinds: [external]
+  edges: derivedFromEndpoints
+
+entities:
+
+  n:u1a4c7:
+    currentPath: apps/web
+    fingerprint:
+      kind: unit
+      value: "web"
+    firstSeen: 4f2a1c9e
+  n:u2b8e1:
+    currentPath: apps/api
+    fingerprint:
+      kind: unit
+      value: "api"
+    firstSeen: 4f2a1c9e
+  n:u3f0d5:
+    currentPath: apps/shared
+    fingerprint:
+      kind: unit
+      value: "shared"
+    firstSeen: 4f2a1c9e
+  n:9c31af:
+    currentPath: apps/api
+    fingerprint:
+      kind: package
+      value: "apps/api"
+    firstSeen: 4f2a1c9e
+  n:4d77b2:
+    currentPath: apps/api/src/server.ts
+    fingerprint:
+      kind: file
+      value: "apps/api/src/server.ts"
+    firstSeen: 4f2a1c9e
+  n:6e02c9:
+    currentPath: apps/api/src/routes
+    fingerprint:
+      kind: package
+      value: "apps/api/src/routes"
+    firstSeen: 4f2a1c9e
+  n:1b5e40:
+    currentPath: apps/api/src/routes/users.ts
+    fingerprint:
+      kind: route
+      value: "GET:/api/users"
+    previousPaths:
+      - apps/api/src/routes/user.ts
+    firstSeen: 4f2a1c9e
+  n:1b5e41:
+    currentPath: apps/api/src/routes/users.ts
+    fingerprint:
+      kind: route
+      value: "PATCH:/api/users/:id"
+    firstSeen: 4f2a1c9e
+  n:af8302:
+    currentPath: apps/api/src/models
+    fingerprint:
+      kind: package
+      value: "apps/api/src/models"
+    firstSeen: 4f2a1c9e
+  n:c410d8:
+    currentPath: apps/api/src/billing
+    fingerprint:
+      kind: package
+      value: "apps/api/src/billing"
+    firstSeen: 4f2a1c9e
+  n:70bb15:
+    currentPath: apps/api/src/billing/webhook.ts
+    fingerprint:
+      kind: route
+      value: "POST:/api/billing/webhook"
+    firstSeen: 4f2a1c9e
+  n:32ff9c:
+    currentPath: apps/api/src/billing/stripe.ts
+    fingerprint:
+      kind: file
+      value: "apps/api/src/billing/stripe.ts"
+    firstSeen: 4f2a1c9e
+  n:dd6104:
+    currentPath: apps/api/src/utils/helpers.ts
+    fingerprint:
+      kind: file
+      value: "apps/api/src/utils/helpers.ts"
+    firstSeen: 4f2a1c9e
+  n:5a0e77:
+    currentPath: apps/web
+    fingerprint:
+      kind: package
+      value: "apps/web"
+    firstSeen: 4f2a1c9e
+  n:8811fe:
+    currentPath: apps/web/app/dashboard/page.tsx
+    fingerprint:
+      kind: file
+      value: "apps/web/app/dashboard/page.tsx"
+    firstSeen: 4f2a1c9e
+  n:23c9b0:
+    currentPath: apps/web/app/lib/api-client.ts
+    fingerprint:
+      kind: file
+      value: "apps/web/app/lib/api-client.ts"
+    firstSeen: 4f2a1c9e
+  n:e7f221:
+    currentPath: packages/shared
+    fingerprint:
+      kind: package
+      value: "packages/shared"
+    firstSeen: 4f2a1c9e
+  n:r00a41:
+    currentPath: env DATABASE_URL
+    fingerprint:
+      kind: resource
+      value: "postgres:primary database"
+    firstSeen: 4f2a1c9e
+
+# -------------------------------------------------------------
+# TOMBSTONES
+# A deleted id is kept rather than dropped. Branch switches,
+# reverts and half finished refactors all make files vanish for a
+# commit or two, and without tombstones the thing comes back as a
+# stranger and lands somewhere else in the city.
+#
+# A tombstoned id must never also be live.
+# -------------------------------------------------------------
+tombstones:
+  retainFor: 90d
+  entries:
+    - id: n:0b12ee
+      lastPath: apps/api/src/routes/legacy.ts
+      removedAt: 3a19f70

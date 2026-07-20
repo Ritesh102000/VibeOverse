@@ -1,0 +1,206 @@
+# =============================================================
+# THEME FILE   (contract 3 of 3)
+# Appearance only. Untrusted. Safe to share and swap.
+#
+# No path, no threshold, no permission, no write target.
+# Swapping this for a medieval or spaceship theme must not change
+# one thing about what the world means or what it lets you do.
+# =============================================================
+
+schema: codefactory/theme
+schemaVersion: 0
+
+# major.minor, and the parts mean something:
+#   minor  may only ADD roles, kinds, edge types or truth values.
+#          Existing meanings never change inside a major version.
+#   major  is required to remove or rename any concept.
+#
+# So an older theme loading a newer project file is normal and
+# must work: everything new arrives through the fallbacks below.
+# A schemaVersion mismatch is still fatal, because that changes
+# the shape of the file rather than its vocabulary.
+ontologyVersion: "1.0"
+name: factory
+
+rings:
+  - boundary
+  - application
+  - domain
+  - infrastructure
+  - support
+
+# -------------------------------------------------------------
+# ROLES
+# Used when an entity has one.
+# -------------------------------------------------------------
+roles:
+
+  entrypoint:
+    label: Gatehouse
+    form: gate_arch
+    colour: "#EF9F27"
+    ring: boundary
+
+  inboundEdge:
+    label: Door
+    form: wall_door
+    colour: "#1D9E75"
+    ring: boundary
+    onCityWall: true
+
+  outboundEdge:
+    label: Portal
+    form: portal_ring
+    colour: "#7F77DD"
+    ring: boundary
+    onCityWall: true
+
+  security:
+    label: Checkpoint
+    form: guard_post
+    colour: "#D4537E"
+    ring: boundary
+
+  presentation:
+    label: Showroom
+    form: glass_hall
+    colour: "#85B7EB"
+    ring: application
+
+  logic:
+    label: Machine hall
+    form: workshop
+    colour: "#888780"
+    ring: domain
+
+  dataContract:
+    label: Template store
+    form: filing_block
+    colour: "#F0997B"
+    ring: domain
+
+  persistence:
+    label: Storage tank
+    form: tank
+    colour: "#0F6E56"
+    ring: infrastructure
+
+  config:
+    label: Substation
+    form: substation
+    colour: "#BA7517"
+    ring: infrastructure
+
+  test:
+    label: Inspection station
+    form: gantry
+    colour: "#639922"
+    ring: support
+
+  tooling:
+    label: Yard shed
+    form: shed
+    colour: "#B4B2A9"
+    ring: support
+
+  # Insufficient evidence. A real gap, and the player can fix it.
+  # Not the same thing as a role this theme has never heard of,
+  # which is what fallbacks.unknownRole is for.
+  unknown:
+    label: Construction site
+    form: scaffold
+    colour: "#D3D1C7"
+    ring: support
+
+# -------------------------------------------------------------
+# KINDS
+# Used when an entity has no role at all: cities, expanded folder
+# containers, suppliers, datastores. Without these, every renderer
+# invents its own answer for the same data.
+# -------------------------------------------------------------
+kinds:
+  city:
+    form: city_plate
+    colour: "#5F5E5A"
+  supplier:
+    label: Supply depot
+    form: supply_depot
+    colour: "#AFA9EC"
+    ring: support
+  container:
+    label: District
+    form: district_platform
+    colour: "#D3D1C7"
+  file:
+    form: work_cell
+    colour: "#888780"
+  symbol:
+    form: terminal
+    colour: "#888780"
+  datastore:
+    label: Storage tank
+    form: tank
+    colour: "#0F6E56"
+    ring: infrastructure
+  external:
+    form: horizon_gate
+    colour: "#5F5E5A"
+    placement: outside_city_wall
+
+edges:
+  imports:
+    form: conduit
+  reads:
+    form: pipe
+  connects:
+    form: trunk_line
+  calls:
+    form: pipe
+    whenCrossUnit:
+      form: portal_link
+
+# Appearance of each confidence level. There is no travel rule
+# here: whether anyone may walk through is decided in policy.yml
+# and a theme cannot loosen it.
+truth:
+  proven:
+    stroke: solid
+    opacity: 1.0
+  derived:
+    stroke: solid
+    opacity: 0.85
+  inferred:
+    stroke: dashed
+    saturation: 0.4
+    opacity: 0.5
+
+# -------------------------------------------------------------
+# FALLBACKS
+# A theme cannot be both universal and reject anything new. ML
+# pipelines, queues, shaders and notebooks will keep adding roles,
+# kinds, edge types and eventually truth levels.
+#
+# Every fallback is marked rather than merely generic. A silent
+# generic shape lets a stale theme render half a world as
+# identical grey boxes with nobody noticing it is out of date.
+# -------------------------------------------------------------
+fallbacks:
+  unknownRole:
+    label: Unmapped
+    form: generic_structure
+    colour: "#B4B2A9"
+    ring: support
+    markAsUnmapped: true
+  unknownKind:
+    label: Unmapped
+    form: generic_structure
+    colour: "#B4B2A9"
+    ring: support
+    markAsUnmapped: true
+  unknownEdge:
+    form: utility_conduit
+    markAsUnmapped: true
+  unknownTruth:
+    stroke: dotted
+    opacity: 0.5
+    markAsUnmapped: true

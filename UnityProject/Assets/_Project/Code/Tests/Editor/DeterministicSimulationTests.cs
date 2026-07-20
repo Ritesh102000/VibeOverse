@@ -10,6 +10,22 @@ namespace ObliteratusAI.Tests
     public sealed class DeterministicSimulationTests
     {
         [Test]
+        public void CityLayout_ExpandsFactoryCampusWithoutInflatingStandardBlocks()
+        {
+            CityLayout.BlockRect plot = CityLayout.FactoryPlot;
+            CityLayout.BlockRect standard = CityLayout.Blocks[0];
+
+            Assert.That(CityLayout.Streets[0], Is.EqualTo(-165f));
+            Assert.That(CityLayout.Streets[^1], Is.EqualTo(165f));
+            Assert.That(plot.CenterX, Is.EqualTo(37.5f).Within(0.001f));
+            Assert.That(plot.CenterZ, Is.EqualTo(37.5f).Within(0.001f));
+            Assert.That(plot.Width, Is.EqualTo(94f).Within(0.001f));
+            Assert.That(plot.Depth, Is.EqualTo(94f).Within(0.001f));
+            Assert.That(standard.Width, Is.EqualTo(64f).Within(0.001f));
+            Assert.That(standard.Depth, Is.EqualTo(64f).Within(0.001f));
+        }
+
+        [Test]
         public void DeterministicRandom_MatchesLegacyGoldenSequence()
         {
             DeterministicRandom random = new DeterministicRandom(20260702);

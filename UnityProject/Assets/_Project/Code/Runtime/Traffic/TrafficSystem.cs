@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ObliteratusAI.City;
 using ObliteratusAI.Core;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace ObliteratusAI.Traffic
         };
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseColorFactorId = Shader.PropertyToID("baseColorFactor");
-        private static readonly Vector2 GarageExit = new Vector2(150f, 14f);
+        private static readonly Vector2 GarageExit = new Vector2(CityLayout.OuterStreet, 14f);
 
         [SerializeField] private TrafficSignalNetwork signalNetwork;
         [SerializeField] private TrafficVehicleDefinition carPrimary;

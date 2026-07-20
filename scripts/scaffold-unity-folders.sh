@@ -69,4 +69,28 @@ mkdir -p \
   "$ASSETS_DIR/StreamingAssets" \
   "$ASSETS_DIR/Gizmos"
 
+# CodeFactory is additive: keep its runtime, authored assets, test scene,
+# and external contract fixtures isolated from the generated city.
+mkdir -p \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Data" \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Policy" \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Layout" \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Scene" \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Interaction" \
+  "$ASSETS_DIR/_Project/Code/Runtime/CodeFactory/Agents" \
+  "$ASSETS_DIR/_Project/Code/Editor/CodeFactory" \
+  "$ASSETS_DIR/_Project/Code/Tests/Editor/CodeFactory" \
+  "$ASSETS_DIR/_Project/Code/Tests/PlayMode/CodeFactory" \
+  "$ASSETS_DIR/_Project/Data/CodeFactory/Examples" \
+  "$ASSETS_DIR/_Project/Prefabs/CodeFactory/Buildings" \
+  "$ASSETS_DIR/_Project/Prefabs/CodeFactory/Ports" \
+  "$ASSETS_DIR/_Project/Prefabs/CodeFactory/Edges" \
+  "$ASSETS_DIR/_Project/Prefabs/CodeFactory/VFX" \
+  "$ASSETS_DIR/_Project/Prefabs/CodeFactory/UI" \
+  "$ASSETS_DIR/_Project/Art/CodeFactory/Materials" \
+  "$ASSETS_DIR/_Project/Art/CodeFactory/Textures" \
+  "$ASSETS_DIR/_Project/Art/CodeFactory/VFX" \
+  "$ASSETS_DIR/_Project/Settings/CodeFactory" \
+  "$ASSETS_DIR/StreamingAssets/codefactory"
+
 echo "Unity folder structure created under: $ASSETS_DIR"

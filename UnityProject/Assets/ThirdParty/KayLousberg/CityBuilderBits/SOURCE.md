@@ -9,8 +9,11 @@
 ## Project Import
 
 This project retains the Unity-oriented FBX variant (`Assets/fbx (unity)`,
-42 files including `citybits_texture.png`, the single shared palette
+41 files including `citybits_texture.png`, the single shared palette
 texture). The duplicate obj/gltf/plain-fbx exports are omitted.
+`car_taxi.fbx` was removed on 2026-07-17 when NPC traffic switched to the
+NextLevelModels Different Cars Pack; `car_sedan.fbx` stays as the player
+car fallback.
 
 Project-owned materials, prefab wrappers, colliders, and integration code
 live under `Assets/_Project` (`StylizedCityAssetBuilder`); do not edit the

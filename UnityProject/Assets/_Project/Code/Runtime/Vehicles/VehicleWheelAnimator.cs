@@ -5,9 +5,8 @@ using UnityEngine;
 namespace ObliteratusAI.Vehicles
 {
     /// <summary>
-    /// Connects Rigidbody motion to the separately modelled sedan wheels.
-    /// This is visual suspension/game-feel only; collision remains on the
-    /// stable arcade chassis collider.
+    /// Connects Rigidbody and WheelCollider motion to separately modelled
+    /// wheels while retaining a manual fallback for prototype visuals.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     [DisallowMultipleComponent]
@@ -15,6 +14,7 @@ namespace ObliteratusAI.Vehicles
     {
         [SerializeField] private ArcadeVehicleController controller;
         [SerializeField] private Transform visualRoot;
+        [SerializeField] private WheelCollider[] physicsWheels = Array.Empty<WheelCollider>();
         [SerializeField, Min(0.05f)] private float wheelRadius = 0.34f;
         [SerializeField, Range(5f, 45f)] private float maximumSteerAngle = 28f;
         [SerializeField, Min(0.1f)] private float visualResponse = 8f;
@@ -35,8 +35,17 @@ namespace ObliteratusAI.Vehicles
             ArcadeVehicleController vehicleController,
             Transform newVisualRoot)
         {
+            Configure(vehicleController, newVisualRoot, null);
+        }
+
+        public void Configure(
+            ArcadeVehicleController vehicleController,
+            Transform newVisualRoot,
+            WheelCollider[] newPhysicsWheels)
+        {
             controller = vehicleController;
             visualRoot = newVisualRoot;
+            physicsWheels = newPhysicsWheels ?? Array.Empty<WheelCollider>();
             initialized = false;
         }
 
@@ -107,6 +116,13 @@ namespace ObliteratusAI.Vehicles
                     : Quaternion.identity;
                 Quaternion spinRotation = Quaternion.AngleAxis(
                     wheelSpinDegrees, Vector3.right);
+                if (wheel.PhysicsWheel != null)
+                {
+                    wheel.PhysicsWheel.GetWorldPose(
+                        out Vector3 suspensionPosition,
+                        out _);
+                    wheel.Pivot.position = suspensionPosition;
+                }
                 wheel.Pivot.localRotation = wheel.BaseRotation
                     * steerRotation
                     * spinRotation;
@@ -172,9 +188,48 @@ namespace ObliteratusAI.Vehicles
                 found.Add(new WheelVisual(
                     candidate,
                     candidate.localRotation,
-                    isFront));
+                    isFront,
+                    FindNearestUnusedWheel(candidate, found)));
             }
             wheels = found.ToArray();
+        }
+
+        private WheelCollider FindNearestUnusedWheel(
+            Transform pivot,
+            List<WheelVisual> assigned)
+        {
+            WheelCollider nearest = null;
+            float nearestDistance = float.PositiveInfinity;
+            for (int i = 0; i < physicsWheels.Length; i++)
+            {
+                WheelCollider candidate = physicsWheels[i];
+                if (candidate == null || IsAlreadyAssigned(candidate, assigned))
+                {
+                    continue;
+                }
+
+                float distance = (candidate.transform.position - pivot.position).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearest = candidate;
+                    nearestDistance = distance;
+                }
+            }
+            return nearest;
+        }
+
+        private static bool IsAlreadyAssigned(
+            WheelCollider wheel,
+            List<WheelVisual> assigned)
+        {
+            for (int i = 0; i < assigned.Count; i++)
+            {
+                if (assigned[i].PhysicsWheel == wheel)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private Transform FindVisualRoot()
@@ -194,15 +249,18 @@ namespace ObliteratusAI.Vehicles
             public readonly Transform Pivot;
             public readonly Quaternion BaseRotation;
             public readonly bool IsFront;
+            public readonly WheelCollider PhysicsWheel;
 
             public WheelVisual(
                 Transform pivot,
                 Quaternion baseRotation,
-                bool isFront)
+                bool isFront,
+                WheelCollider physicsWheel)
             {
                 Pivot = pivot;
                 BaseRotation = baseRotation;
                 IsFront = isFront;
+                PhysicsWheel = physicsWheel;
             }
         }
     }

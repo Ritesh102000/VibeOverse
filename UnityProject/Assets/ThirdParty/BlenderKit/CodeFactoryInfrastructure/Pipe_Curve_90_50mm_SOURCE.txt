@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/3f327933-1c1e-4fd5-a68b-c3ed7af363e0/
+License: BlenderKit Royalty Free
+Asset: 90° flanged pipe curve
+File type: gltf

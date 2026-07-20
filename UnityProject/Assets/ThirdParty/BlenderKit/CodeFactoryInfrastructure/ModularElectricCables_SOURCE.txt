@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/f951f6b9-579c-4d56-a216-7617b3f0651b/
+License: BlenderKit Royalty Free
+Asset: Modular Electric Cables
+File type: gltf

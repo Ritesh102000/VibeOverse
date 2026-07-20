@@ -1,0 +1,204 @@
+# =============================================================
+# POLICY FILE   (contract 2 of 3)
+# How the world behaves. Trusted. Not shareable.
+#
+# Everything here is meant to be executable. If a renderer has to
+# interpret anything below, that is a bug in this file, because
+# two renderers will interpret it two different ways.
+# =============================================================
+
+schema: codefactory/policy
+schemaVersion: 0
+
+# -------------------------------------------------------------
+# CITIES
+# The project file reports what a unit IS. This decides what a
+# unit BECOMES.
+# -------------------------------------------------------------
+cities:
+  becomesCityWhen:
+    deploymentKind: [independent]
+    executionKind: [process, serverless, static]
+  becomesSupplierWhen:
+    deploymentKind: [bundled, embedded]
+  unknownDeploymentKind: supplier   # be conservative, do not invent cities
+  placement: deterministic
+  freezePositions: true
+  positionsFile: .codefactory/positions.yml
+
+# -------------------------------------------------------------
+# COLLAPSING
+# Written as arithmetic so there is nothing left to interpret.
+# primaryRoleCounts counts each child once, by roles[0]. Secondary
+# roles never affect structure; they surface as badges on the
+# resulting building instead.
+# -------------------------------------------------------------
+collapse:
+  formulas:
+    classifiedFraction: classifiedChildCount / directChildCount
+    uniformity: max(primaryRoleCounts) / classifiedChildCount
+
+  requires:
+    classifiedFraction: 0.80
+    uniformity: 0.90
+    directChildCount: 4
+
+  # directChildCount of 0 leaves uniformity undefined. Treat it as
+  # 0 and never collapse, since there is nothing to collapse.
+  onZeroChildren: doNotCollapse
+  # A tie needs no special case: an even split gives uniformity
+  # 0.5, which is far under the threshold, so it falls out already.
+  onTiedRoles: doNotCollapse
+
+  # No separate minChildrenToEnter. A container under the collapse
+  # threshold never collapses, so it stays a district you walk into
+  # anyway. The second number could only ever disagree with the first.
+  maxDepth: 3
+  neverCollapse:
+    - boundary: inbound
+    - boundary: outbound
+    - kind: datastore
+
+# -------------------------------------------------------------
+# RENDER RESOLUTION
+# Which appearance rule wins, for entities that have no role at
+# all: cities, folder containers, suppliers, datastores, and
+# every kind the ontology adds later. First match wins.
+#
+# The collapse decision runs BEFORE this. That ordering matters:
+# an expanded container is still a place, so it takes its kind,
+# while a collapsed one has become a single object and takes the
+# dominant role of whatever it swallowed.
+# -------------------------------------------------------------
+render:
+  resolutionOrder:
+    - unitTreatment           # city or supplier, from the cities block above
+    - primaryRole             # roles[0] on the entity itself
+    - collapsedDominantRole   # only when this container actually collapsed
+    - entityKind              # container, file, symbol, datastore, external
+    - themeFallback
+
+# -------------------------------------------------------------
+# SIZE AND IMPORTANCE
+# Two channels, never blended into one score.
+#
+# fanIn must come from the extension's full scan, not from counting
+# emitted edges. The graph is sparse on purpose, so most callers of
+# a heavily used module were never emitted, and counting what is
+# visible would make the most important thing in the repo look
+# like the least important.
+# -------------------------------------------------------------
+size:
+  drivenBy: childCount
+  curve: log
+  min: 1
+  max: 6
+
+importance:
+  drivenBy: metrics.fanIn
+  requireScope: classifiedGraph
+  minCoverage: 0.8
+  # If the extension only supplies emittedGraph fan in, or coverage
+  # is too low, do not pretend. Flat height is honest; a wrong
+  # skyline is not.
+  onUnusableMetric: flatHeight
+  curve: log
+  channel: height          # never footprint
+
+# -------------------------------------------------------------
+# TRAVERSAL
+# First match wins. Same input, same result, every time.
+#
+# addressability is checked before ambiguity on purpose: there is
+# no point offering a choice between three places nobody can go.
+# -------------------------------------------------------------
+traversal:
+  # Gate on type only. Everything else is a rule, so that local
+  # calls and calls that leave the world both get a named outcome
+  # instead of falling off the end unclassified.
+  eligibleEdges:
+    type: calls
+
+  rules:
+    - when:
+        resolution.destinationOwned: false
+      result: notTraversable
+
+    - when:
+        crossUnit: false
+      result: localCall
+
+    # Subsumes the addressability check, and fixes the two cases a
+    # test against the tentative "to" alone gets wrong: candidates
+    # are filtered first, so an unreachable best guess with two
+    # reachable alternatives still offers the alternatives, and a
+    # reachable best guess with unreachable alternatives does not
+    # advertise them.
+    - when:
+        traversableCandidateCount: 0
+      result: notTraversable
+
+    - when:
+        resolution.status: ambiguous
+      result: showCandidates
+
+    - when:
+        resolution.status: unique
+        resolution.pathRewritesChecked: true
+        truth: [proven, derived]
+      result: autoTraverse
+
+    # The safety line. A literal string match is not proof of where
+    # a request lands: rewrites, gateways, proxies and per
+    # environment base urls all redirect it. Until something has
+    # actually read that config, an exact match earns a confirm and
+    # never a silent teleport.
+    - otherwise: confirmFirst
+
+  candidatesFilteredBy: traversable
+  returnToExactPosition: true
+  showDestinationBeforeTravel: true
+
+# -------------------------------------------------------------
+# EDGE SEMANTICS
+# On an ambiguous edge, "to" is the leading hypothesis and nothing
+# more. Counting it as a settled dependency would quietly corrupt
+# fan in, and fan in drives building height, so a guess would
+# become a skyline.
+# -------------------------------------------------------------
+edgeSemantics:
+  ambiguousTo: leadingHypothesis
+  structuralMetricsCountStatus: [unique]
+
+# -------------------------------------------------------------
+# PORTALS
+# -------------------------------------------------------------
+portals:
+  hubGroupedBy: destinationUnit
+  channelsWithinHub: [method, route, auth, truth]
+  neverMergeAcross: [truth, auth]
+  arrivalShowsCallers: true
+
+# -------------------------------------------------------------
+# EPISTEMICS
+# -------------------------------------------------------------
+confidenceFloor:
+  normal: 0.15
+  strict: 0.6
+
+classification:
+  playerCanClassify: true
+  writeAnswerTo: .codefactory/overrides.yml
+  # unknown belongs at the top: it is the whole reason a player is
+  # being asked in the first place.
+  overridesWinOver:
+    - unknown
+    - inferred
+    - derived
+  # A proven fact came from the language itself. A player answer
+  # should not quietly outrank it. Overturning one is a separate,
+  # deliberate act that records who did it and why.
+  proven: requiresForcedCorrection
+  forcedCorrection:
+    recordProvenance: true
+    markNodeAsOverridden: true

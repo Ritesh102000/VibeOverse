@@ -12,7 +12,6 @@ namespace ObliteratusAI.EditorTools
     internal static class StylizedDistrictPolishBuilder
     {
         private const float SurfaceY = CityLayout.SlabTop + 0.035f;
-        private const int ConstructionBlockIndex = 10;
         private const int PlazaBlockIndex = 14;
 
         private static readonly Color Teal = new Color(0.04f, 0.62f, 0.67f);
@@ -43,7 +42,6 @@ namespace ObliteratusAI.EditorTools
             BuildBlockWayfinding(polish, accents);
             BuildStreetBanners(cityRoot, accents, warmWhite);
             RestyleStreetFurniture(cityRoot, accents, navy);
-            RestyleConstructionSite(cityRoot, accents);
             BuildCivicPlaza(polish, visuals, accents, navy, warmWhite, garden);
         }
 
@@ -52,6 +50,7 @@ namespace ObliteratusAI.EditorTools
             Transform lanes = new GameObject("MobilityLanes").transform;
             lanes.SetParent(parent, false);
             float laneOffset = CityLayout.RoadWidth * 0.40f;
+            float approachStreet = CityLayout.FactoryApproachStreet;
 
             for (int i = 0; i < CityLayout.Streets.Length - 1; i++)
             {
@@ -63,13 +62,19 @@ namespace ObliteratusAI.EditorTools
                 {
                     EditorBuildUtility.CreateLocalBox(
                         $"NorthSouth_{i}_{side}",
-                        new Vector3(side * laneOffset, CityLayout.RoadY + 0.045f, center),
+                        new Vector3(
+                            approachStreet + side * laneOffset,
+                            CityLayout.RoadY + 0.045f,
+                            center),
                         new Vector3(1.05f, 0.018f, length),
                         lane,
                         lanes);
                     EditorBuildUtility.CreateLocalBox(
                         $"EastWest_{i}_{side}",
-                        new Vector3(center, CityLayout.RoadY + 0.047f, side * laneOffset),
+                        new Vector3(
+                            center,
+                            CityLayout.RoadY + 0.047f,
+                            approachStreet + side * laneOffset),
                         new Vector3(length, 0.018f, 1.05f),
                         lane,
                         lanes);
@@ -83,7 +88,7 @@ namespace ObliteratusAI.EditorTools
             markers.SetParent(parent, false);
             for (int i = 0; i < CityLayout.Blocks.Length; i++)
             {
-                if (i == ConstructionBlockIndex || i == PlazaBlockIndex)
+                if (i == CityLayout.FactoryPlotBlockIndex || i == PlazaBlockIndex)
                 {
                     continue;
                 }
@@ -187,25 +192,6 @@ namespace ObliteratusAI.EditorTools
                 else if (item.name == "StreetTree")
                 {
                     AssignNamedRenderer(item, "Planter", dark);
-                }
-            }
-        }
-
-        private static void RestyleConstructionSite(Transform cityRoot, Material[] accents)
-        {
-            Transform site = cityRoot.Find("ConstructionSite");
-            if (site == null)
-            {
-                return;
-            }
-
-            int index = 0;
-            foreach (Renderer renderer in site.GetComponentsInChildren<Renderer>(true))
-            {
-                string objectName = renderer.gameObject.name;
-                if (objectName.StartsWith("Fence") || objectName.StartsWith("Cone"))
-                {
-                    renderer.sharedMaterial = accents[index++ % 3];
                 }
             }
         }

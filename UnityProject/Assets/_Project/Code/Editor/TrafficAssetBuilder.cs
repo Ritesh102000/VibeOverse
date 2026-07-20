@@ -35,6 +35,8 @@ namespace ObliteratusAI.EditorTools
 
         private static readonly Regex WheelPattern =
             new Regex("whe+l|tyre|tire", RegexOptions.IgnoreCase);
+        private static readonly Regex SteeringPattern =
+            new Regex("steer", RegexOptions.IgnoreCase);
 
         public struct Result
         {
@@ -99,6 +101,25 @@ namespace ObliteratusAI.EditorTools
         {
             return BuildGlbVisual(
                 sourcePath, null, prefabPath, targetLength, spinWheels, false, targetWidth);
+        }
+
+        /// <summary>
+        /// Same as <see cref="BuildVisualFromSource"/> but extracts one
+        /// named node from a multi-model pack (e.g. a Sketchfab scene of
+        /// many cars) instead of using the whole asset. `flipForward`
+        /// turns the model 180 degrees for packs authored facing -Z.
+        /// </summary>
+        internal static GameObject BuildVisualFromSourceNode(
+            string sourcePath,
+            string nodeName,
+            string prefabPath,
+            float targetLength,
+            float targetWidth,
+            bool spinWheels,
+            bool flipForward)
+        {
+            return BuildGlbVisual(
+                sourcePath, nodeName, prefabPath, targetLength, spinWheels, flipForward, targetWidth);
         }
 
         internal static TrafficVehicleDefinition EnsureDefinitionAsset(
@@ -252,48 +273,68 @@ namespace ObliteratusAI.EditorTools
         }
 
         /// <summary>
-        /// Insert a vehicle-aligned pivot at each wheel mesh's center and
+        /// Insert a vehicle-aligned pivot at each wheel's center and
         /// re-hang the wheel under it, so spinning is a local +X rotation.
+        /// Candidates are renderer-bearing nodes only (grouping containers
+        /// carry no renderer and are ignored), clustered by position so
+        /// multi-mesh wheels (tyre + alloy) share one pivot. Steering
+        /// wheels are excluded by name.
         /// </summary>
         private static Transform[] CreateWheelPivots(Transform wrapper, Transform holder)
         {
-            List<Transform> wheels = new List<Transform>();
+            List<Transform> wheelMeshes = new List<Transform>();
             foreach (Transform child in holder.GetComponentsInChildren<Transform>(true))
             {
-                if (!WheelPattern.IsMatch(child.name))
+                if (!WheelPattern.IsMatch(child.name)
+                    || SteeringPattern.IsMatch(child.name)
+                    || child.GetComponent<Renderer>() == null)
                 {
                     continue;
                 }
-                if (child.GetComponentInChildren<Renderer>(true) == null)
+                wheelMeshes.Add(child);
+            }
+
+            List<List<Transform>> clusters = new List<List<Transform>>();
+            List<Bounds> clusterBounds = new List<Bounds>();
+            foreach (Transform mesh in wheelMeshes)
+            {
+                if (!EditorBuildUtility.TryGetCombinedBounds(mesh.gameObject, out Bounds bounds))
                 {
                     continue;
                 }
-                bool nestedInMatch = false;
-                foreach (Transform picked in wheels)
+                int match = -1;
+                for (int i = 0; i < clusters.Count; i++)
                 {
-                    if (child.IsChildOf(picked))
+                    if (Vector3.Distance(clusterBounds[i].center, bounds.center) < 0.5f)
                     {
-                        nestedInMatch = true;
+                        match = i;
                         break;
                     }
                 }
-                if (!nestedInMatch)
+                if (match < 0)
                 {
-                    wheels.Add(child);
+                    clusters.Add(new List<Transform> { mesh });
+                    clusterBounds.Add(bounds);
+                }
+                else
+                {
+                    clusters[match].Add(mesh);
+                    Bounds merged = clusterBounds[match];
+                    merged.Encapsulate(bounds);
+                    clusterBounds[match] = merged;
                 }
             }
 
-            List<Transform> pivots = new List<Transform>(wheels.Count);
-            for (int i = 0; i < wheels.Count; i++)
+            List<Transform> pivots = new List<Transform>(clusters.Count);
+            for (int i = 0; i < clusters.Count; i++)
             {
-                if (!EditorBuildUtility.TryGetCombinedBounds(wheels[i].gameObject, out Bounds wheelBounds))
-                {
-                    continue;
-                }
                 Transform pivot = new GameObject($"WheelPivot_{i}").transform;
                 pivot.SetParent(wrapper, false);
-                pivot.position = wheelBounds.center;
-                wheels[i].SetParent(pivot, true);
+                pivot.position = clusterBounds[i].center;
+                foreach (Transform mesh in clusters[i])
+                {
+                    mesh.SetParent(pivot, true);
+                }
                 pivots.Add(pivot);
             }
             return pivots.ToArray();

@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/4cde10af-7825-4a80-a3cc-dea0af549bc2/
+License: BlenderKit Royalty Free
+Asset: Air Duct straight piece
+File type: gltf

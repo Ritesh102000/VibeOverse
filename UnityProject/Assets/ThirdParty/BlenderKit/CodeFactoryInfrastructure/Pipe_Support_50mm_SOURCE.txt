@@ -1,0 +1,4 @@
+Source: https://www.blendkit.com/asset-gallery-detail/489396b5-853a-4ca7-9c0a-1d9af8125ae1/
+License: BlenderKit Royalty Free
+Asset: Flanged Pipe suport
+File type: gltf

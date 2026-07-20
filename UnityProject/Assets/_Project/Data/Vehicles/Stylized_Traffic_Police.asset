@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f8b04c6367db4e94bf1876ffa8b54b8, type: 3}
+  m_Name: Stylized_Traffic_Police
+  m_EditorClassIdentifier: 
+  visualPrefab: {fileID: 6794978377082894981, guid: 6ed9a9e2afb364dbc944f9c5e634cf1f, type: 3}
+  length: 5.1
+  halfWidth: 1.05
+  halfHeight: 0.95
+  minCruiseSpeed: 7.5
+  maxCruiseSpeed: 12
+  tintable: 0

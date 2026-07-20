@@ -246,12 +246,13 @@ namespace ObliteratusAI.EditorTools
 
             Transform parent = new GameObject("TransitStops").transform;
             parent.SetParent(root, false);
+            float outerStop = CityLayout.OuterStreet + 6.8f;
             var stops = new (Vector3 position, float yaw)[]
             {
-                (new Vector3(156.8f, 0f, -34f), -90f),
-                (new Vector3(-156.8f, 0f, 34f), 90f),
-                (new Vector3(-34f, 0f, 156.8f), 180f),
-                (new Vector3(34f, 0f, -156.8f), 0f)
+                (new Vector3(outerStop, 0f, -34f), -90f),
+                (new Vector3(-outerStop, 0f, 34f), 90f),
+                (new Vector3(-34f, 0f, outerStop), 180f),
+                (new Vector3(34f, 0f, -outerStop), 0f)
             };
 
             for (int i = 0; i < stops.Length; i++)
