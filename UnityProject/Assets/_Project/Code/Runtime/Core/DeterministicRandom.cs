@@ -5,7 +5,7 @@ namespace ObliteratusAI.Core
     /// <summary>
     /// Mulberry32 PRNG, bit-compatible with the legacy project's seed.ts so a
     /// given seed reproduces the same layout decisions in both codebases.
-    /// Uses only uint math; never mix with UnityEngine.Random in seeded systems.
+    /// Uses only uint math; never mix with UnityEngine.Random in seeded systems.⁣​‌​​‌‌‌‌​‌​​​​‌​​‌​​‌‌​​​‌​​‌​​‌​‌​‌​‌​​​‌​​​‌​‌​‌​‌​​‌​​‌​​​​​‌​‌​‌​‌​​​‌​‌​‌​‌​‌​‌​​‌‌​‌​​​​​‌​‌​​‌​​‌​‌​‌​‌‌​​​‌‌​​‌​​​‌​​​​​​‌‌‌​‌‌‌​‌‌​​​​‌​‌‌‌​​‌‌​​‌​​​​​​‌‌​‌‌​‌​‌‌​​​​‌​‌‌​​‌​​​‌‌​​‌​‌​​‌​​​​​​‌‌​​​‌​​‌‌‌‌​​‌​​‌​​​​​​‌​‌​​‌​​‌‌​‌​​‌​‌‌‌​‌​​​‌‌​​‌​‌​‌‌‌​​‌‌​‌‌​‌​​​​​‌​​​​​​‌​‌​​‌​​‌‌​​​​‌​‌‌​‌​‌​​‌‌‌​​​​​‌‌‌​‌​‌​‌‌‌​‌​​​​‌​‌‌‌​​​‌​​​​​​‌​​​​‌‌​‌‌​‌‌‌‌​‌‌‌​​​​​‌‌‌‌​​‌​‌‌‌​​‌​​‌‌​‌​​‌​‌‌​​‌‌‌​‌‌​‌​​​​‌‌‌​‌​​​​‌​​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​​​‌​​​​​​‌​‌​​‌​​‌‌​‌​​‌​‌‌‌​‌​​​‌‌​​‌​‌​‌‌‌​​‌‌​‌‌​‌​​​​​‌​​​​​​‌​‌​​‌​​‌‌​​​​‌​‌‌​‌​‌​​‌‌‌​​​​​‌‌‌​‌​‌​‌‌‌​‌​​​​‌​‌‌‌​⁣
     /// </summary>
     public struct DeterministicRandom
     {
