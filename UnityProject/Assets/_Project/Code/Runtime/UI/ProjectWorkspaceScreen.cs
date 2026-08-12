@@ -337,6 +337,7 @@ namespace ObliteratusAI.UI
                 return;
             }
             session.PersistState();
+            WorkspaceAgentActivity.PublishWorkspaceClosed(session.RootPath);
             SavePanelPrefs();
 
             if (Keyboard.current != null)
@@ -682,6 +683,7 @@ namespace ObliteratusAI.UI
                     else
                     {
                         explorer.OnWorkspaceRelinked();
+                        WorkspaceAgentActivity.PublishWorkspaceLinked(session.RootPath);
                         ui.Notify($"Linked {session.RootName}.");
                     }
                     break;

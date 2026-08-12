@@ -682,6 +682,9 @@ namespace ObliteratusAI.UI
         private Rect inputRect;
         private Rect transcriptRect;
         private bool wasRunning;
+        private string dispatchedRoot;
+        private string dispatchedAgent;
+        private Dictionary<string, long> dispatchedFileStamps;
 
         public AgentPanel(
             WorkspaceSession session,
@@ -809,6 +812,15 @@ namespace ObliteratusAI.UI
 
             if (wasRunning && !agentRunner.IsRunning)
             {
+                RunJob completed = agentRunner.ActiveOrLast;
+                WorkspaceAgentActivity.PublishAgentFinished(
+                    dispatchedRoot,
+                    dispatchedAgent,
+                    completed != null && completed.State == RunJob.StateDone,
+                    dispatchedFileStamps);
+                dispatchedRoot = null;
+                dispatchedAgent = null;
+                dispatchedFileStamps = null;
                 onJobFinished?.Invoke();
                 ui.Notify("Agent job finished — check the tree badges and diffs.");
             }
@@ -860,6 +872,8 @@ namespace ObliteratusAI.UI
                     [provider.ApiKeyEnvVar] = apiKey
                 };
             }
+            Dictionary<string, long> beforeDispatch =
+                WorkspaceAgentActivity.CaptureFileStamps(session.RootPath);
             string startError = agentRunner.Start(
                 provider.Id,
                 executable,
@@ -872,6 +886,10 @@ namespace ObliteratusAI.UI
                 ui.Notify(startError);
                 return;
             }
+            dispatchedRoot = session.RootPath;
+            dispatchedAgent = provider.Name;
+            dispatchedFileStamps = beforeDispatch;
+            WorkspaceAgentActivity.PublishAgentStarted(dispatchedRoot, dispatchedAgent);
             promptInput = string.Empty;
             confirmUntil = 0f;
             autoScroll = true;

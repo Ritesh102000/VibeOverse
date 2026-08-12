@@ -310,6 +310,49 @@ namespace ObliteratusAI.Tests
             Assert.That(new CodeFactoryPolicyInterpreter(missingFallback).Resolve(unknown).IsValid, Is.False);
         }
 
+        [Test]
+        public void RepositoryScanner_EmitsStableValidSparseFactory()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "codefactory-scan-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "src", "billing"));
+                Directory.CreateDirectory(Path.Combine(root, "tests"));
+                Directory.CreateDirectory(Path.Combine(root, "node_modules", "ignored"));
+                File.WriteAllText(Path.Combine(root, "package.json"), "{\"scripts\":{\"start\":\"node src/index.js\"}}");
+                File.WriteAllText(Path.Combine(root, "src", "index.js"), "export const start = true;");
+                File.WriteAllText(Path.Combine(root, "src", "billing", "invoice.ts"), "export const invoice = 1;");
+                File.WriteAllText(Path.Combine(root, "tests", "invoice.test.ts"), "test('invoice', () => {});");
+                File.WriteAllText(Path.Combine(root, "node_modules", "ignored", "vendor.js"), "ignored");
+
+                CodeFactoryRepositoryScanner.ScanResult first =
+                    CodeFactoryRepositoryScanner.Scan(root, ContractDirectory);
+                CodeFactoryRepositoryScanner.ScanResult second =
+                    CodeFactoryRepositoryScanner.Scan(root, ContractDirectory);
+
+                Assert.That(CodeFactoryValidator.Validate(first.Bundle), Is.Empty);
+                Assert.That(first.Bundle.Entities.Keys, Is.EquivalentTo(second.Bundle.Entities.Keys));
+                Assert.That(first.Bundle.Project.GraphCompleteness, Is.EqualTo("sparse"));
+                Assert.That(first.Bundle.Project.Nodes.Exists(node => node.Path.Contains("node_modules")), Is.False);
+                Assert.That(first.FilesEmitted, Is.GreaterThanOrEqualTo(3));
+
+                CodeFactorySliceManifest manifest =
+                    CodeFactorySliceManifest.Build(first.Bundle, first.ActiveUnitId);
+                CodeFactoryLayoutResult layout = CodeFactoryLayoutEngine.Build(
+                    first.Bundle,
+                    manifest,
+                    new CodeFactoryPolicyInterpreter(first.Bundle));
+                Assert.That(layout.Nodes, Is.Not.Empty);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
         private static CodeFactoryBundle Load()
         {
             return CodeFactoryYamlLoader.LoadDirectory(ContractDirectory);

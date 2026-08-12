@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ObliteratusAI.Save;
+using ObliteratusAI.Workspace;
 using UnityEngine;
 
 namespace ObliteratusAI.CodeFactory
@@ -13,6 +15,7 @@ namespace ObliteratusAI.CodeFactory
         [SerializeField] private Vector3 rootOffset = Vector3.zero;
         [SerializeField] private bool buildOnStart = true;
         [SerializeField] private bool enablePackets = true;
+        [SerializeField] private bool preferLinkedRepository = true;
         [SerializeField] private CodeFactoryPrefabCatalog prefabCatalog;
 
         private readonly Dictionary<string, CodeFactoryEntityController> entityControllers =
@@ -20,6 +23,9 @@ namespace ObliteratusAI.CodeFactory
         private readonly Dictionary<string, CodeFactoryEdgeController> edgeControllers =
             new Dictionary<string, CodeFactoryEdgeController>(StringComparer.Ordinal);
         private Transform generatedRoot;
+        private bool rebuildRequested;
+        private bool pendingAgentRescan;
+        private float rebuildAtUnscaledTime;
 
         public IReadOnlyDictionary<string, CodeFactoryEntityController> EntityControllers => entityControllers;
         public IReadOnlyDictionary<string, CodeFactoryEdgeController> EdgeControllers => edgeControllers;
@@ -27,6 +33,9 @@ namespace ObliteratusAI.CodeFactory
         public CodeFactorySliceManifest Manifest { get; private set; }
         public CodeFactoryLayoutResult Layout { get; private set; }
         public CodeFactoryPrefabCatalog PrefabCatalog => prefabCatalog;
+        public bool UsingLinkedRepository { get; private set; }
+        public string LinkedRepositoryRoot { get; private set; }
+        public string ActiveUnitId => activeUnitId;
 
         public void SetPrefabCatalog(CodeFactoryPrefabCatalog catalog)
         {
@@ -41,10 +50,63 @@ namespace ObliteratusAI.CodeFactory
             }
         }
 
+        private void OnEnable()
+        {
+            WorkspaceAgentActivity.WorkspaceLinked += HandleWorkspaceLinked;
+            WorkspaceAgentActivity.WorkspaceClosed += HandleWorkspaceClosed;
+            WorkspaceAgentActivity.AgentFinished += HandleAgentFinished;
+        }
+
+        private void OnDisable()
+        {
+            WorkspaceAgentActivity.WorkspaceLinked -= HandleWorkspaceLinked;
+            WorkspaceAgentActivity.WorkspaceClosed -= HandleWorkspaceClosed;
+            WorkspaceAgentActivity.AgentFinished -= HandleAgentFinished;
+        }
+
+        private void Update()
+        {
+            bool scheduled = rebuildAtUnscaledTime > 0f &&
+                             Time.unscaledTime >= rebuildAtUnscaledTime;
+            if (!rebuildRequested && !scheduled)
+            {
+                return;
+            }
+            rebuildRequested = false;
+            rebuildAtUnscaledTime = 0f;
+            pendingAgentRescan = false;
+            BuildFromStreamingAssets();
+        }
+
         [ContextMenu("Build CodeFactory Slice")]
         public void BuildFromStreamingAssets()
         {
             string directory = Path.Combine(Application.streamingAssetsPath, contractFolder);
+            WorkspaceLinkData link = preferLinkedRepository ? WorkspaceLink.Load() : null;
+            if (link != null)
+            {
+                try
+                {
+                    CodeFactoryRepositoryScanner.ScanResult scan =
+                        CodeFactoryRepositoryScanner.Scan(link.rootPath, directory);
+                    activeUnitId = scan.ActiveUnitId;
+                    UsingLinkedRepository = true;
+                    LinkedRepositoryRoot = scan.RootPath;
+                    Build(scan.Bundle);
+                    Debug.Log($"CodeFactory scanned {scan.FilesSeen} files from {scan.RootPath}; " +
+                              $"emitted {scan.FilesEmitted} repository buildings.");
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("Linked repository scan failed; loading the example factory: " +
+                                     exception.Message);
+                }
+            }
+
+            UsingLinkedRepository = false;
+            LinkedRepositoryRoot = null;
+            activeUnitId = "n:u2b8e1";
             Build(CodeFactoryYamlLoader.LoadDirectory(directory));
         }
 
@@ -66,6 +128,7 @@ namespace ObliteratusAI.CodeFactory
             CodeFactoryModal modal = generatedRoot.gameObject.AddComponent<CodeFactoryModal>();
             CodeFactoryAgentActivityController agentActivity =
                 generatedRoot.gameObject.AddComponent<CodeFactoryAgentActivityController>();
+            agentActivity.Configure(LinkedRepositoryRoot, activeUnitId);
 
             foreach (CodeFactoryLayoutNode layoutNode in Layout.Nodes)
             {
@@ -76,6 +139,50 @@ namespace ObliteratusAI.CodeFactory
             {
                 CreateEdge(edge, interpreter, edgesRoot, modal);
             }
+            agentActivity.RefreshCurrentDiffs();
+            if (UsingLinkedRepository)
+            {
+                CodeFactoryWorkerAgent worker =
+                    generatedRoot.gameObject.AddComponent<CodeFactoryWorkerAgent>();
+                worker.Configure(
+                    LinkedRepositoryRoot,
+                    activeUnitId,
+                    entityControllers,
+                    agentActivity);
+            }
+        }
+
+        private void HandleWorkspaceLinked(string rootPath)
+        {
+            rebuildRequested = true;
+        }
+
+        private void HandleWorkspaceClosed(string rootPath)
+        {
+            if (pendingAgentRescan && MatchesLinkedRoot(rootPath))
+            {
+                // Let the courier visit the changed buildings before the
+                // world is regenerated from the updated repository.
+                rebuildAtUnscaledTime = Time.unscaledTime + 8f;
+            }
+        }
+
+        private void HandleAgentFinished(WorkspaceAgentActivity.RunEvent run)
+        {
+            if (MatchesLinkedRoot(run.RootPath))
+            {
+                pendingAgentRescan = true;
+            }
+        }
+
+        private bool MatchesLinkedRoot(string rootPath)
+        {
+            return UsingLinkedRepository && !string.IsNullOrEmpty(LinkedRepositoryRoot) &&
+                   !string.IsNullOrEmpty(rootPath) &&
+                   string.Equals(
+                       Path.GetFullPath(rootPath).TrimEnd(Path.DirectorySeparatorChar),
+                       LinkedRepositoryRoot.TrimEnd(Path.DirectorySeparatorChar),
+                       StringComparison.Ordinal);
         }
 
         public void ClearWorld()

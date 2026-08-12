@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using ObliteratusAI.Workspace;
 using UnityEngine;
 
 namespace ObliteratusAI.CodeFactory
@@ -19,14 +21,52 @@ namespace ObliteratusAI.CodeFactory
             new Dictionary<string, CodeFactoryEntityController>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> pathToId =
             new Dictionary<string, string>(StringComparer.Ordinal);
+        private string repositoryRoot;
+        private string activeUnitId;
+
+        public void Configure(string rootPath, string unitId)
+        {
+            repositoryRoot = string.IsNullOrEmpty(rootPath) ? null : Path.GetFullPath(rootPath);
+            activeUnitId = unitId;
+        }
+
+        private void OnEnable()
+        {
+            WorkspaceAgentActivity.AgentStarted += HandleAgentStarted;
+            WorkspaceAgentActivity.AgentFinished += HandleAgentFinished;
+        }
+
+        private void OnDisable()
+        {
+            WorkspaceAgentActivity.AgentStarted -= HandleAgentStarted;
+            WorkspaceAgentActivity.AgentFinished -= HandleAgentFinished;
+        }
 
         public void Register(CodeFactoryEntityController entity)
         {
             entities[entity.EntityId] = entity;
             if (!string.IsNullOrEmpty(entity.SourcePath))
             {
-                pathToId[entity.SourcePath] = entity.EntityId;
+                pathToId[Normalize(entity.SourcePath)] = entity.EntityId;
             }
+        }
+
+        public void RefreshCurrentDiffs()
+        {
+            if (string.IsNullOrEmpty(repositoryRoot))
+            {
+                return;
+            }
+            foreach (WorkspaceGit.ChangeEntry change in
+                     WorkspaceGit.ChangeEntries(repositoryRoot) ?? new List<WorkspaceGit.ChangeEntry>())
+            {
+                OnFileModified(null, change.Relative);
+            }
+        }
+
+        public CodeFactoryEntityController FindControllerForPath(string path)
+        {
+            return Resolve(null, path);
         }
 
         public void OnAgentStarted(string entityId, string agentName)
@@ -59,12 +99,56 @@ namespace ObliteratusAI.CodeFactory
             {
                 return byId;
             }
-            if (!string.IsNullOrEmpty(path) && pathToId.TryGetValue(path, out string mappedId) &&
-                entities.TryGetValue(mappedId, out CodeFactoryEntityController byPath))
+            string candidatePath = Normalize(path);
+            while (!string.IsNullOrEmpty(candidatePath))
             {
-                return byPath;
+                if (pathToId.TryGetValue(candidatePath, out string mappedId) &&
+                    entities.TryGetValue(mappedId, out CodeFactoryEntityController byPath))
+                {
+                    return byPath;
+                }
+                int slash = candidatePath.LastIndexOf('/');
+                candidatePath = slash > 0 ? candidatePath.Substring(0, slash) : null;
             }
             return null;
+        }
+
+        private void HandleAgentStarted(WorkspaceAgentActivity.RunEvent run)
+        {
+            if (MatchesRoot(run.RootPath))
+            {
+                OnAgentStarted(activeUnitId, run.AgentName);
+            }
+        }
+
+        private void HandleAgentFinished(WorkspaceAgentActivity.RunEvent run)
+        {
+            if (!MatchesRoot(run.RootPath))
+            {
+                return;
+            }
+            foreach (WorkspaceGit.ChangeEntry change in run.Changes)
+            {
+                OnFileModified(null, change.Relative);
+            }
+            OnDiffReady(activeUnitId, run.Changes.Count + " changed files");
+            OnAgentFinished(activeUnitId, run.Success);
+        }
+
+        private bool MatchesRoot(string rootPath)
+        {
+            return !string.IsNullOrEmpty(repositoryRoot) && !string.IsNullOrEmpty(rootPath) &&
+                   string.Equals(
+                       repositoryRoot.TrimEnd(Path.DirectorySeparatorChar),
+                       Path.GetFullPath(rootPath).TrimEnd(Path.DirectorySeparatorChar),
+                       StringComparison.Ordinal);
+        }
+
+        private static string Normalize(string path)
+        {
+            return string.IsNullOrWhiteSpace(path)
+                ? null
+                : path.Replace('\\', '/').Trim().TrimStart('.', '/').TrimEnd('/');
         }
     }
 }

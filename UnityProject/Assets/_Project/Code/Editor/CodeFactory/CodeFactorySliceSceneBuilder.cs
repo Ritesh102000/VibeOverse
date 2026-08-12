@@ -1,6 +1,8 @@
 using System.IO;
 using ObliteratusAI.CameraSystem;
 using ObliteratusAI.CodeFactory;
+using ObliteratusAI.Interactions;
+using ObliteratusAI.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -25,10 +27,12 @@ namespace ObliteratusAI.EditorTools
             builder.SetPrefabCatalog(AssetDatabase.LoadAssetAtPath<CodeFactoryPrefabCatalog>(CatalogPath));
             BuildGround();
             BuildLighting();
+            BuildRepositoryTerminal();
             BuildPlayerAndCamera();
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
+            EnsureInBuildSettings();
             AssetDatabase.SaveAssets();
             Selection.activeGameObject = world;
             Debug.Log("CodeFactory vertical slice scene built at " + ScenePath);
@@ -120,6 +124,75 @@ namespace ObliteratusAI.EditorTools
             ThirdPersonCamera follow = cameraObject.AddComponent<ThirdPersonCamera>();
             follow.SetTarget(player.transform, new Vector3(0f, 1.35f, 0f), 5.8f);
             follow.SetInitialOrbit(0f, 16f);
+        }
+
+        private static void BuildRepositoryTerminal()
+        {
+            GameObject terminal = new GameObject("RepositoryAgentTerminal");
+            terminal.transform.position = new Vector3(0f, 0f, -13.3f);
+            terminal.AddComponent<VacantLotInteractable>();
+            terminal.AddComponent<ProjectWorkspaceScreen>();
+
+            Material shell = MaterialOf(new Color(0.035f, 0.09f, 0.13f), false);
+            Material accent = MaterialOf(new Color(0.08f, 0.9f, 1f), true);
+            Material screen = MaterialOf(new Color(0.02f, 0.32f, 0.42f), true);
+            BuildTerminalPart(terminal.transform, "Plinth", new Vector3(0f, 0.2f, 0f),
+                new Vector3(2.8f, 0.4f, 1.5f), shell, true);
+            BuildTerminalPart(terminal.transform, "Console", new Vector3(0f, 1.25f, 0.1f),
+                new Vector3(2.4f, 1.75f, 0.65f), shell, true);
+            BuildTerminalPart(terminal.transform, "Display", new Vector3(0f, 1.42f, -0.245f),
+                new Vector3(1.9f, 1.05f, 0.05f), screen, false);
+            BuildTerminalPart(terminal.transform, "StatusStrip", new Vector3(0f, 2.24f, 0.03f),
+                new Vector3(2.5f, 0.08f, 0.72f), accent, false);
+
+            GameObject label = new GameObject("TerminalLabel");
+            label.transform.SetParent(terminal.transform, false);
+            label.transform.localPosition = new Vector3(0f, 2.65f, 0f);
+            label.transform.localRotation = Quaternion.identity;
+            TextMesh text = label.AddComponent<TextMesh>();
+            text.text = "REPOSITORY + AGENT TERMINAL\nLINK  •  DISPATCH  •  REVIEW";
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.fontSize = 54;
+            text.characterSize = 0.055f;
+            text.fontStyle = FontStyle.Bold;
+            text.color = new Color(0.82f, 0.96f, 1f);
+        }
+
+        private static void BuildTerminalPart(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Vector3 localScale,
+            Material material,
+            bool keepCollider)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            if (!keepCollider)
+            {
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+            }
+        }
+
+        private static void EnsureInBuildSettings()
+        {
+            EditorBuildSettingsScene[] current = EditorBuildSettings.scenes;
+            foreach (EditorBuildSettingsScene scene in current)
+            {
+                if (scene.path == ScenePath)
+                {
+                    return;
+                }
+            }
+            EditorBuildSettingsScene[] updated = new EditorBuildSettingsScene[current.Length + 1];
+            current.CopyTo(updated, 0);
+            updated[current.Length] = new EditorBuildSettingsScene(ScenePath, true);
+            EditorBuildSettings.scenes = updated;
         }
 
         private static void BuildPad(string name, Vector3 position, Vector3 scale, Material material)
