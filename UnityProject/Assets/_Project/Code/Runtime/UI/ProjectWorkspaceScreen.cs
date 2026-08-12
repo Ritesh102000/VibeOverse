@@ -30,6 +30,7 @@ namespace ObliteratusAI.UI
         private const float Gap = 8f;
         private const float RepeatDelay = 0.45f;
         private const float RepeatInterval = 0.04f;
+        private const string UiScalePreferenceKey = "workspace.uiScale.v2";
 
         private static readonly string[] RailIcons = { "▤", "⎇", "◇", "▦", "⚙" };
 
@@ -94,7 +95,6 @@ namespace ObliteratusAI.UI
         private PlayerMotor playerMotor;
         private PlayerInteractor playerInteractor;
         private ThirdPersonCamera orbitCamera;
-        private UnityEngine.Camera worldCamera;
         private float previousTimeScale = 1f;
         private float uiScale = 1f;
         private bool open;
@@ -283,7 +283,10 @@ namespace ObliteratusAI.UI
             }
             session.RestoreOnce();
             session.RefreshGitStatus(force: true);
-            uiScale = PlayerPrefs.GetFloat("workspace.uiScale", DefaultUiScale());
+            uiScale = Mathf.Clamp(
+                PlayerPrefs.GetFloat(UiScalePreferenceKey, 1f),
+                0.75f,
+                1.25f);
             explorerWidth = PlayerPrefs.GetFloat("workspace.explorerW", 236f);
             agentWidth = PlayerPrefs.GetFloat("workspace.agentW", 300f);
             consoleHeight = PlayerPrefs.GetFloat("workspace.consoleH", 128f);
@@ -310,14 +313,6 @@ namespace ObliteratusAI.UI
                 orbitCamera.enabled = false;
             }
 
-            // The editor covers the whole screen, so stop rendering the
-            // world and pause the simulation — the editor stays smooth
-            // and nothing advances behind it.
-            worldCamera = UnityEngine.Camera.main;
-            if (worldCamera != null)
-            {
-                worldCamera.enabled = false;
-            }
             previousTimeScale = Time.timeScale;
             Time.timeScale = 0f;
 
@@ -359,15 +354,10 @@ namespace ObliteratusAI.UI
             {
                 orbitCamera.enabled = true;
             }
-            if (worldCamera != null)
-            {
-                worldCamera.enabled = true;
-            }
             Time.timeScale = previousTimeScale;
             playerMotor = null;
             playerInteractor = null;
             orbitCamera = null;
-            worldCamera = null;
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -740,8 +730,8 @@ namespace ObliteratusAI.UI
                     AdjustUiScale(-0.1f);
                     break;
                 case ActZoomReset:
-                    uiScale = DefaultUiScale();
-                    PlayerPrefs.SetFloat("workspace.uiScale", uiScale);
+                    uiScale = 1f;
+                    PlayerPrefs.SetFloat(UiScalePreferenceKey, uiScale);
                     ui.Notify($"UI scale {uiScale:F1}×");
                     break;
                 case ActShowTerminal:
@@ -814,22 +804,12 @@ namespace ObliteratusAI.UI
             }
         }
 
-        /// <summary>HiDPI default: on Retina displays physical pixels make
-        /// 12 px fonts unreadable, so the UI renders through a scale
-        /// matrix derived from display DPI. Cmd/Ctrl +/- adjusts it.</summary>
-        private static float DefaultUiScale()
-        {
-            float dpi = Screen.dpi;
-            float scale = dpi > 0f
-                ? dpi / 110f
-                : Screen.height / 1100f;
-            return Mathf.Clamp(scale, 1f, 2.75f);
-        }
-
         private void AdjustUiScale(float delta)
         {
-            uiScale = Mathf.Clamp(uiScale + delta, 1f, 2.75f);
-            PlayerPrefs.SetFloat("workspace.uiScale", uiScale);
+            // IMGUI coordinates are already logical pixels on Retina. A DPI
+            // multiplier double-scales this interface inside the Game view.
+            uiScale = Mathf.Clamp(uiScale + delta, 0.75f, 1.25f);
+            PlayerPrefs.SetFloat(UiScalePreferenceKey, uiScale);
             ui.Notify($"UI scale {uiScale:F1}×");
         }
 
@@ -870,10 +850,8 @@ namespace ObliteratusAI.UI
             }
             WorkspaceTheme.EnsureReady();
 
-            // Fullscreen at logical scale: the whole UI renders through a
-            // DPI-derived scale matrix so text stays readable on Retina
-            // displays; the world camera is off, so the canvas is the
-            // entire frame.
+            // IMGUI uses logical coordinates on Retina displays. The manual
+            // scale exists only as an accessibility preference.
             Matrix4x4 previousMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(uiScale, uiScale, 1f));
             Rect inner = new Rect(

@@ -16,7 +16,7 @@ namespace ObliteratusAI.CodeFactory
     [DisallowMultipleComponent]
     public sealed class CodeFactoryWorkerAgent : MonoBehaviour
     {
-        private const float MoveSpeed = 5.5f;
+        private const float MoveSpeed = 4.2f;
         private readonly Queue<Vector3> route = new Queue<Vector3>();
         private string repositoryRoot;
         private string activeUnitId;
@@ -41,7 +41,9 @@ namespace ObliteratusAI.CodeFactory
             activeUnitId = unitId;
             entities = entityControllers;
             activity = activityController;
-            home = transform.TransformPoint(new Vector3(0f, 0.65f, -10.5f));
+            // Park beside the terminal, not behind it, so the courier reads
+            // clearly in the first capture frame.
+            home = transform.TransformPoint(new Vector3(-2.8f, 0.75f, -10.6f));
             EnsureVisual();
             visual.position = home;
             visual.gameObject.SetActive(false);
@@ -158,7 +160,7 @@ namespace ObliteratusAI.CodeFactory
                 CodeFactoryEntityController target = activity?.FindControllerForPath(change.Relative);
                 if (target != null && visited.Add(target.EntityId))
                 {
-                    route.Enqueue(target.transform.position + Vector3.up * 0.65f);
+                    route.Enqueue(target.transform.position + Vector3.up * 1.3f);
                 }
             }
             route.Enqueue(home);
@@ -169,7 +171,7 @@ namespace ObliteratusAI.CodeFactory
             if (entities != null && !string.IsNullOrEmpty(entityId) &&
                 entities.TryGetValue(entityId, out CodeFactoryEntityController target))
             {
-                route.Enqueue(target.transform.position + Vector3.up * 0.65f);
+                route.Enqueue(target.transform.position + Vector3.up * 1.3f);
             }
         }
 
@@ -213,6 +215,14 @@ namespace ObliteratusAI.CodeFactory
             {
                 target.sharedMaterial = workerMaterial;
             }
+
+            TrailRenderer trail = root.AddComponent<TrailRenderer>();
+            trail.time = 2.2f;
+            trail.minVertexDistance = 0.08f;
+            trail.widthMultiplier = 0.18f;
+            trail.startColor = new Color(1f, 0.48f, 0.08f, 0.95f);
+            trail.endColor = new Color(0.08f, 0.9f, 1f, 0f);
+            trail.sharedMaterial = workerMaterial;
 
             GameObject label = new GameObject("WorkerStatus");
             label.transform.SetParent(visual, false);
